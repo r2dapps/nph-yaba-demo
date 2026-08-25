@@ -25,6 +25,7 @@ export const DirectoryScreen: React.FC<{
   const [countryFilter, setCountryFilter] = useState('ALL');
   const [introModalOrg, setIntroModalOrg] = useState<string | null>(null);
   const [introMessage, setIntroMessage] = useState('');
+  const [introTcs, setIntroTcs] = useState(false);
 
   const isStaff = can('all_staff_dashboards');
 
@@ -46,7 +47,7 @@ export const DirectoryScreen: React.FC<{
 
   const handleSendIntroRequest = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!introModalOrg) return;
+    if (!introModalOrg || !introTcs) return;
     const target = organisations.find((o) => o.id === introModalOrg);
     if (!target) return;
 
@@ -61,6 +62,7 @@ export const DirectoryScreen: React.FC<{
 
     setIntroModalOrg(null);
     setIntroMessage('');
+    setIntroTcs(false);
     setActiveTab('introductions');
   };
 
@@ -208,7 +210,10 @@ export const DirectoryScreen: React.FC<{
                 Request Matchmaking Introduction
               </h3>
               <button
-                onClick={() => setIntroModalOrg(null)}
+                onClick={() => {
+                  setIntroModalOrg(null);
+                  setIntroTcs(false);
+                }}
                 className="text-xs text-slate-400 hover:text-slate-600 font-bold"
               >
                 Cancel
@@ -241,20 +246,37 @@ export const DirectoryScreen: React.FC<{
               </div>
 
               <p className="text-[11px] text-slate-500 leading-relaxed">
-                Your introduction request will be routed to the NPH / YABA Membership Team for verification and direct warm outreach.
+                Your introduction request will be routed to the NPH / YABA Membership Team for verification and direct warm outreach. Staff-only notes on the company profile are never shown to members.
               </p>
+
+              <label className="flex items-start gap-2 bg-slate-50 border border-slate-200 rounded-lg p-2.5 text-[11px] text-slate-700 leading-relaxed">
+                <input
+                  type="checkbox"
+                  checked={introTcs}
+                  onChange={(e) => setIntroTcs(e.target.checked)}
+                  className="mt-0.5"
+                  required
+                />
+                <span>
+                  I accept NPH/YABA introduction terms (origin of the introduction, possible referral fee, and staff approval) before using this service.
+                </span>
+              </label>
 
               <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-100">
                 <button
                   type="button"
-                  onClick={() => setIntroModalOrg(null)}
+                  onClick={() => {
+                    setIntroModalOrg(null);
+                    setIntroTcs(false);
+                  }}
                   className="px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-lg"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 bg-ink text-cream hover:bg-ink-2 font-semibold rounded-lg "
+                  disabled={!introTcs}
+                  className="px-4 py-2 bg-ink text-cream hover:bg-ink-2 font-semibold rounded-lg disabled:opacity-40"
                 >
                   Submit Introduction Request
                 </button>

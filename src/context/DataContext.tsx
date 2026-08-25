@@ -121,7 +121,7 @@ interface DataContextType {
   updateCartQuantity: (itemId: string, qty: number) => void;
   clearCart: () => void;
   checkoutCart: (gateway: 'Stripe' | 'Razorpay' | 'Manual' | 'Bank Transfer') => Order;
-  checkout: (gateway: 'Stripe' | 'Razorpay' | 'Manual' | 'Bank Transfer') => Order;
+  checkout: (gateway: 'Stripe' | 'Razorpay' | 'Manual' | 'Bank Transfer', discountPct?: number) => Order;
 
   // Actions
   addAuditLog: (action: string, record_type: string, record_id: string, details?: string) => void;
@@ -417,11 +417,12 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const clearCart = () => setCart([]);
 
-  const checkoutCart = (gateway: 'Stripe' | 'Razorpay' | 'Manual' | 'Bank Transfer') => {
+  const checkoutCart = (gateway: 'Stripe' | 'Razorpay' | 'Manual' | 'Bank Transfer', discountPct = 0) => {
     if (cart.length === 0) return null as unknown as Order;
     const mapped: 'Stripe' | 'Razorpay' | 'Manual' = gateway === 'Bank Transfer' ? 'Manual' : gateway;
-    const totalGbp = cart.reduce((sum, item) => sum + item.unit_price_gbp * item.quantity, 0);
-    const totalInr = cart.reduce((sum, item) => sum + item.unit_price_inr * item.quantity, 0);
+    const factor = 1 - Math.min(Math.max(discountPct, 0), 100) / 100;
+    const totalGbp = cart.reduce((sum, item) => sum + item.unit_price_gbp * item.quantity, 0) * factor;
+    const totalInr = cart.reduce((sum, item) => sum + item.unit_price_inr * item.quantity, 0) * factor;
     const total = currency === 'GBP' ? totalGbp : totalInr;
     
     const newOrderId = `ord_${Date.now().toString().slice(-4)}`;
@@ -430,13 +431,14 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const userPerson = people.find(p => p.email === currentUser.email) || people[0];
     const userOrg = organisations.find(o => o.id === currentUser.organisation_id) || organisations[0];
 
+    const promoNote = discountPct > 0 ? ` (${discountPct}% code)` : '';
     const newOrder: Order = {
       id: newOrderId,
       buyer_person_id: userPerson.id,
       buyer_name: `${userPerson.first_name} ${userPerson.last_name}`,
       organisation_id: userOrg.id,
       organisation_name: userOrg.name,
-      items_summary: cart.map(c => `${c.title} (x${c.quantity})`).join(', '),
+      items_summary: cart.map(c => `${c.title} (x${c.quantity})`).join(', ') + promoNote,
       currency,
       total,
       status: 'Paid',

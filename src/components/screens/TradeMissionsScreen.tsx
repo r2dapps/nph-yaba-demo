@@ -41,13 +41,18 @@ export const TradeMissionsScreen: React.FC<{
 
   const selectedMission = missions.find((m) => m.id === activeTabMissionId) || missions[0];
 
-  const handleApplyDelegation = (m: TradeMission) => {
+  const handleApplyDelegation = (m: TradeMission, mode: 'deposit' | 'full') => {
+    const pct = m.deposit_percent || 25;
+    const factor = mode === 'deposit' ? pct / 100 : 1;
     addToCart({
-      id: m.id,
-      title: `Mission Delegation Pass: ${m.title}`,
+      id: `${m.id}_${mode}`,
+      title:
+        mode === 'deposit'
+          ? `Mission deposit (${pct}%): ${m.title}`
+          : `Mission balance / full fee: ${m.title}`,
       type: 'Mission',
-      unit_price_gbp: m.price_gbp,
-      unit_price_inr: m.price_inr,
+      unit_price_gbp: Math.round(m.price_gbp * factor),
+      unit_price_inr: Math.round(m.price_inr * factor),
       quantity: 1,
       billing_type: 'One-off',
     });
@@ -129,15 +134,23 @@ export const TradeMissionsScreen: React.FC<{
                 <span className="text-2xl font-semibold text-amber-400">
                   {formatCurrency(selectedMission.price_gbp, selectedMission.price_inr)}
                 </span>
-                <span className="text-[11px] text-slate-400 block">excl. flights & visas</span>
+                <span className="text-[11px] text-slate-400 block">
+                  excl. flights & visas · deposit {selectedMission.deposit_percent}% now, balance by departure
+                </span>
               </div>
 
               <button
-                onClick={() => handleApplyDelegation(selectedMission)}
+                onClick={() => handleApplyDelegation(selectedMission, 'deposit')}
                 className="w-full py-2.5 rounded-xl bg-ink text-cream hover:bg-ink-2 font-semibold text-xs  transition-all flex items-center justify-center gap-1.5"
               >
-                Apply for Mission Pass
+                Pay {selectedMission.deposit_percent}% deposit
                 <ArrowRight className="w-3.5 h-3.5" />
+              </button>
+              <button
+                onClick={() => handleApplyDelegation(selectedMission, 'full')}
+                className="w-full py-2 rounded-xl border border-slate-500 text-slate-200 hover:bg-slate-800 font-semibold text-[11px]"
+              >
+                Pay full fee
               </button>
             </div>
           </div>

@@ -549,7 +549,7 @@ export type EmailCampaign = Campaign;
 export type TradeMission = Mission;
 export type ShopProduct = Product;
 export type ReferralDeal = Referral;
-export type ReferralStage = 'Lead Identified' | 'Qualified Commercial' | 'Deal Signed' | 'Commission Invoiced' | 'Commission Paid' | 'New' | 'Introduction made' | 'Meeting arranged' | 'Opportunity active' | 'Successful' | 'Closed';
+export type ReferralStage = Referral['stage'];
 
 export type SheetTabName =
   | 'Organisations'

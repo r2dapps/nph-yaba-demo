@@ -23,30 +23,36 @@ export const ReferralsCommissionScreen: React.FC<{
   const [dealPct, setDealPct] = useState(2.5);
   const [dealFromOrg, setDealFromOrg] = useState('SteelPeak Ltd');
   const [dealToOrg, setDealToOrg] = useState('Bharat Forge & Heavy Alloys');
+  const [tcsAccepted, setTcsAccepted] = useState(false);
 
   const STAGES: ReferralStage[] = [
-    'Lead Identified',
-    'Qualified Commercial',
-    'Deal Signed',
-    'Commission Invoiced',
-    'Commission Paid',
+    'New',
+    'Introduction made',
+    'Meeting arranged',
+    'Opportunity active',
+    'Successful',
+    'Closed',
   ];
 
   const handleCreateDealSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!dealTitle) return;
+    if (!dealTitle || !tcsAccepted) return;
 
     createReferral({
+      source: 'NPH / YABA Bilateral Chamber',
       deal_title: dealTitle,
       from_org: dealFromOrg,
       to_org: dealToOrg,
       value_gbp: dealValue,
-      commission_pct: dealPct,
-      stage: 'Lead Identified',
+      commission_percent: dealPct,
+      stage: 'New',
+      dispute_notes: '',
+      tcs_accepted: true,
     });
 
     setIsNewDealOpen(false);
     setDealTitle('');
+    setTcsAccepted(false);
   };
 
   const totalPipeline = referrals.reduce((sum, r) => sum + r.value_gbp, 0);
@@ -66,7 +72,7 @@ export const ReferralsCommissionScreen: React.FC<{
             </span>
           </div>
           <p className="text-xs text-slate-500 mt-0.5">
-            Track cross-border commercial joint ventures, supplier agreements, and chamber success-fee commissions.
+            Introductions originated through NPH/YABA. Stages: New → Introduction made → Meeting arranged → Opportunity active → Successful → Closed. Fee = deal value × rate.
           </p>
         </div>
 
@@ -90,20 +96,20 @@ export const ReferralsCommissionScreen: React.FC<{
         <div className="bg-cream border border-line rounded-lg p-4 ">
           <span className="text-slate-500 text-xs font-bold uppercase">Total Chamber Commission</span>
           <p className="text-2xl font-semibold text-amber-600 mt-1">{formatCurrency(totalCommission)}</p>
-          <span className="text-[11px] text-slate-500">Average fee: 2.5%</span>
+          <span className="text-[11px] text-slate-500">Rate set per deal type in admin</span>
         </div>
 
         <div className="bg-cream border border-line rounded-lg p-4 ">
-          <span className="text-slate-500 text-xs font-bold uppercase">Deals Concluded & Paid</span>
+          <span className="text-slate-500 text-xs font-bold uppercase">Successful introductions</span>
           <p className="text-2xl font-semibold text-emerald-600 mt-1">
-            {referrals.filter((r) => r.stage === 'Commission Paid').length} of {referrals.length}
+            {referrals.filter((r) => r.stage === 'Successful').length} of {referrals.length}
           </p>
-          <span className="text-[11px] text-emerald-700 font-semibold">100% SLA settlement rate</span>
+          <span className="text-[11px] text-emerald-700 font-semibold">Closed / no-deal tracked separately</span>
         </div>
       </div>
 
       {/* Kanban Board */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4">
         {STAGES.map((stage) => {
           const stageDeals = referrals.filter((r) => r.stage === stage);
           const stageTotal = stageDeals.reduce((sum, r) => sum + r.value_gbp, 0);
@@ -145,7 +151,7 @@ export const ReferralsCommissionScreen: React.FC<{
                         <strong className="text-slate-900">{formatCurrency(deal.value_gbp)}</strong>
                       </div>
                       <div className="flex justify-between text-amber-700 font-bold">
-                        <span>Chamber Fee ({deal.commission_pct}%):</span>
+                        <span>Chamber Fee ({deal.commission_percent}%):</span>
                         <span>{formatCurrency(deal.commission_amount)}</span>
                       </div>
                     </div>
@@ -251,6 +257,19 @@ export const ReferralsCommissionScreen: React.FC<{
                 </div>
               </div>
 
+              <label className="flex items-start gap-2 bg-slate-50 border border-slate-200 rounded-lg p-2.5 text-[11px] text-slate-700 leading-relaxed">
+                <input
+                  type="checkbox"
+                  checked={tcsAccepted}
+                  onChange={(e) => setTcsAccepted(e.target.checked)}
+                  className="mt-0.5"
+                  required
+                />
+                <span>
+                  I accept NPH/YABA referral terms (commission, origin of introduction, and dispute process) before this deal is logged.
+                </span>
+              </label>
+
               <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-100">
                 <button
                   type="button"
@@ -261,7 +280,8 @@ export const ReferralsCommissionScreen: React.FC<{
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 bg-ink text-cream hover:bg-ink-2 font-semibold rounded-lg "
+                  disabled={!tcsAccepted}
+                  className="px-4 py-2 bg-ink text-cream hover:bg-ink-2 font-semibold rounded-lg disabled:opacity-40"
                 >
                   Add to Referral Pipeline
                 </button>

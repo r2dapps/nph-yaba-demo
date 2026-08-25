@@ -32,16 +32,33 @@ export const ShopCartScreen: React.FC = () => {
   const [paymentGateway, setPaymentGateway] = useState<'Stripe' | 'Razorpay' | 'Bank Transfer'>('Stripe');
   const [isProcessing, setIsProcessing] = useState(false);
   const [checkoutComplete, setCheckoutComplete] = useState<string | null>(null);
+  const [promoCode, setPromoCode] = useState('');
+  const [promoApplied, setPromoApplied] = useState(false);
+  const [promoError, setPromoError] = useState('');
 
   const cartTotalGbp = cart.reduce((sum, item) => sum + item.unit_price_gbp * item.quantity, 0);
   const cartTotalInr = cart.reduce((sum, item) => sum + item.unit_price_inr * item.quantity, 0);
+  const discountGbp = promoApplied ? cartTotalGbp * 0.1 : 0;
+  const discountInr = promoApplied ? cartTotalInr * 0.1 : 0;
+  const payableGbp = cartTotalGbp - discountGbp;
+  const payableInr = cartTotalInr - discountInr;
+
+  const applyPromo = () => {
+    if (promoCode.trim().toUpperCase() === 'NPHYABA10') {
+      setPromoApplied(true);
+      setPromoError('');
+    } else {
+      setPromoApplied(false);
+      setPromoError('Try NPHYABA10 for 10% off (demo code).');
+    }
+  };
 
   const handleCheckout = () => {
     if (cart.length === 0) return;
     setIsProcessing(true);
     setTimeout(() => {
       const gateway = paymentGateway === 'Bank Transfer' ? 'Manual' : paymentGateway;
-      const order = checkout(gateway);
+      const order = checkout(gateway, promoApplied ? 10 : 0);
       setIsProcessing(false);
       if (order) {
         setCheckoutComplete(order.invoice_number);
@@ -63,7 +80,7 @@ export const ShopCartScreen: React.FC = () => {
             </span>
           </div>
           <p className="text-xs text-slate-500 mt-0.5">
-            Purchase add-on sponsorship packages, newsletter promotional credits, event delegate passes, and trade mission seats.
+            Purchase memberships and add-ons in one cart (blog, newsletter, roundtable, podcast, mission). Recurring and one-off can sit on the same account. Demo checkout is simulated — not live cards.
           </p>
         </div>
 
@@ -151,6 +168,11 @@ export const ShopCartScreen: React.FC = () => {
                   <p className="text-xs text-slate-600 leading-relaxed bg-slate-50 p-2.5 rounded-lg border border-slate-100">
                     {product.description}
                   </p>
+                  {product.remaining <= 3 && (
+                    <p className="text-[10px] font-bold text-rose-700">
+                      {product.remaining} of {product.capacity} left — closes when full
+                    </p>
+                  )}
                 </div>
 
                 <button
@@ -243,18 +265,49 @@ export const ShopCartScreen: React.FC = () => {
 
                 {/* Subtotals */}
                 <div className="pt-3 border-t border-slate-200 space-y-1.5 text-xs">
+                  <div className="flex gap-1.5">
+                    <input
+                      type="text"
+                      value={promoCode}
+                      onChange={(e) => setPromoCode(e.target.value)}
+                      placeholder="Discount code"
+                      className="flex-1 bg-slate-50 border border-slate-200 rounded-lg px-2 py-1.5 text-xs"
+                    />
+                    <button
+                      type="button"
+                      onClick={applyPromo}
+                      className="px-2.5 py-1.5 rounded-lg bg-slate-900 text-white text-[11px] font-bold"
+                    >
+                      Apply
+                    </button>
+                  </div>
+                  {promoApplied && (
+                    <p className="text-[11px] font-semibold text-emerald-700">NPHYABA10 — 10% off applied</p>
+                  )}
+                  {promoError && !promoApplied && (
+                    <p className="text-[11px] text-rose-600">{promoError}</p>
+                  )}
                   <div className="flex justify-between text-slate-600">
                     <span>Subtotal:</span>
                     <span>{formatCurrency(cartTotalGbp, cartTotalInr)}</span>
                   </div>
+                  {promoApplied && (
+                    <div className="flex justify-between text-emerald-700">
+                      <span>Discount (10%):</span>
+                      <span>−{formatCurrency(discountGbp, discountInr)}</span>
+                    </div>
+                  )}
                   <div className="flex justify-between text-slate-600">
-                    <span>Chamber VAT / GST:</span>
-                    <span>Included</span>
+                    <span>VAT / GST:</span>
+                    <span>Configurable</span>
                   </div>
+                  <p className="text-[10px] text-slate-400 leading-snug">
+                    Live VAT treatment is set with NPH/YABA’s accountant (not added on this simulated invoice).
+                  </p>
                   <div className="flex justify-between text-base font-semibold text-slate-900 pt-2 border-t border-slate-100">
                     <span>Total Payable:</span>
                     <span className="text-amber-600">
-                      {formatCurrency(cartTotalGbp, cartTotalInr)}
+                      {formatCurrency(payableGbp, payableInr)}
                     </span>
                   </div>
                 </div>
@@ -307,7 +360,7 @@ export const ShopCartScreen: React.FC = () => {
                     <span>Processing Gateway...</span>
                   ) : (
                     <>
-                      <span>Simulate checkout ({formatCurrency(cartTotalGbp, cartTotalInr)})</span>
+                      <span>Simulate checkout ({formatCurrency(payableGbp, payableInr)})</span>
                       <ArrowRight className="w-4 h-4" />
                     </>
                   )}
