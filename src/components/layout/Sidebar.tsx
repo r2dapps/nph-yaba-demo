@@ -26,6 +26,7 @@ import {
   Database,
   PanelLeftClose,
   PanelLeftOpen,
+  X,
 } from 'lucide-react';
 
 interface NavItem {
@@ -41,7 +42,9 @@ export const Sidebar: React.FC<{
   onNavigate?: () => void;
   collapsed: boolean;
   onToggleCollapse: () => void;
-}> = ({ onOpenSheetViewer, onNavigate, collapsed, onToggleCollapse }) => {
+  onCloseMobile?: () => void;
+  mobileOpen?: boolean;
+}> = ({ onOpenSheetViewer, onNavigate, collapsed, onToggleCollapse, onCloseMobile, mobileOpen }) => {
   const { canOpenTab, activeTab, setActiveTab, tasks, registrations, introductions, blogs, cart } = useData();
 
   const pendingSlaCount = tasks.filter((t) => t.status === 'Pending' && t.breached).length;
@@ -168,22 +171,32 @@ export const Sidebar: React.FC<{
 
   return (
     <aside
-      className={`bg-cream border-r border-line flex flex-col h-full transition-[width] duration-200 ${
+      className={`bg-cream border-r border-line flex flex-col h-full min-h-0 transition-[width] duration-200 ${
         collapsed ? 'w-[4.25rem]' : 'w-[17.5rem]'
       }`}
     >
-      <div className={`hidden lg:flex border-b border-line ${collapsed ? 'justify-center p-2' : 'justify-end px-2 py-2'}`}>
+      <div className={`flex border-b border-line ${collapsed && !mobileOpen ? 'justify-center p-2' : 'justify-between px-2 py-2'}`}>
+        {mobileOpen && (
+          <button
+            type="button"
+            onClick={onCloseMobile}
+            className="lg:hidden p-2 rounded-md hover:bg-paper text-ink"
+            aria-label="Close menu"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        )}
         <button
           type="button"
           onClick={onToggleCollapse}
-          className="p-2 rounded-md hover:bg-paper text-ink"
+          className={`hidden lg:inline-flex p-2 rounded-md hover:bg-paper text-ink ${collapsed ? '' : 'ml-auto'}`}
           aria-label={collapsed ? 'Expand menu' : 'Collapse menu'}
           title={collapsed ? 'Expand menu' : 'Collapse menu'}
         >
           {collapsed ? <PanelLeftOpen className="w-4 h-4" /> : <PanelLeftClose className="w-4 h-4" />}
         </button>
       </div>
-      <nav className="flex-1 py-3 px-2 overflow-y-auto">
+      <nav className="flex-1 py-3 px-2 overflow-y-auto min-h-0">
         {categories.map((category) => (
           <div key={category} className="mb-4">
             {!collapsed && (

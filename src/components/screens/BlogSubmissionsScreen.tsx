@@ -240,6 +240,7 @@ export const NewsletterCreditsScreen: React.FC = () => {
   const [featureHeadline, setFeatureHeadline] = useState('');
   const [featureUrl, setFeatureUrl] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitted, setSubmitted] = useState(false);
 
   const credits = newsletterCredits[0] || {
     id: 'nwc_001',
@@ -255,11 +256,10 @@ export const NewsletterCreditsScreen: React.FC = () => {
     if (!featureHeadline) return;
 
     useNewsletterCredit(credits.id);
-    alert(
-      `Feature headline "${featureHeadline}" submitted for the upcoming Thursday Chamber Broadcast (14,500 bilateral subscribers)!`
-    );
+    setSubmitted(true);
     setFeatureHeadline('');
     setFeatureUrl('');
+    setIsSubmitting(false);
   };
 
   return (
@@ -285,10 +285,11 @@ export const NewsletterCreditsScreen: React.FC = () => {
             addToCart({
               id: 'prod_002',
               title: 'Newsletter Spotlight Feature (1 Slot)',
-              type: 'Add-on',
+              type: 'Product',
               unit_price_gbp: 450,
               unit_price_inr: 47250,
               quantity: 1,
+              billing_type: 'One-off',
             });
             setActiveTab('shop');
           }}
@@ -299,7 +300,11 @@ export const NewsletterCreditsScreen: React.FC = () => {
         </button>
       </div>
 
-      {/* Credit Balance Cards */}
+      {submitted && (
+        <div className="bg-emerald-50 border border-emerald-200 text-ok rounded-lg px-4 py-3 text-sm">
+          Headline queued for the Thursday chamber broadcast.
+        </div>
+      )}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <div className="bg-cream border border-line rounded-lg p-5 ">
           <span className="text-slate-500 text-xs font-bold uppercase">Allocated Credits</span>

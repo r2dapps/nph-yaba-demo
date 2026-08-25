@@ -108,7 +108,7 @@ export const LoginScreen: React.FC<{ onEnter: () => void }> = ({ onEnter }) => {
 
   if (pending) {
     return (
-      <div className="min-h-screen bg-paper flex items-center justify-center p-6">
+      <div className="h-full overflow-y-auto bg-paper flex items-center justify-center p-6">
         <div className="w-full max-w-md">
           <MfaChallenge
             userName={pending.name}
@@ -121,8 +121,8 @@ export const LoginScreen: React.FC<{ onEnter: () => void }> = ({ onEnter }) => {
   }
 
   return (
-    <div className="min-h-screen bg-paper lg:grid lg:grid-cols-12">
-      <aside className="lg:col-span-5 bg-ink text-cream px-8 py-10 lg:px-12 lg:py-16 flex flex-col justify-between">
+    <div className="h-full bg-paper overflow-y-auto lg:overflow-hidden lg:grid lg:grid-cols-12">
+      <aside className="lg:col-span-5 bg-ink text-cream px-8 py-10 lg:px-12 lg:py-16 flex flex-col justify-between lg:h-full lg:overflow-y-auto">
         <div>
           <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-brass">United Kingdom · India</p>
           <h1 className="font-display text-4xl sm:text-5xl font-semibold mt-4 leading-[1.12]">
@@ -140,7 +140,7 @@ export const LoginScreen: React.FC<{ onEnter: () => void }> = ({ onEnter }) => {
         <p className="mt-12 text-xs text-[#8b97a3]">Demonstration environment. Not connected to production records.</p>
       </aside>
 
-      <section className="lg:col-span-7 px-6 py-10 lg:px-12 lg:py-16">
+      <section className="lg:col-span-7 px-6 py-10 lg:px-12 lg:py-16 lg:h-full lg:overflow-y-auto">
         <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-brass-dark">Choose a persona</p>
         <h2 className="font-display text-2xl font-semibold text-ink mt-1">Sign in to the portal</h2>
         <p className="text-sm text-muted mt-2 mb-8 max-w-lg">

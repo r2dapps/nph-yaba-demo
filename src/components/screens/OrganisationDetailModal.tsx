@@ -65,8 +65,8 @@ export const OrganisationDetailModal: React.FC<OrganisationDetailModalProps> = (
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-xs overflow-y-auto">
-      <div className="bg-cream border border-line rounded-lg w-full max-w-3xl max-h-[90vh]  flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+    <div className="fixed inset-0 z-50 flex items-end sm:items-start justify-center p-0 sm:p-4 bg-slate-950/70 overflow-y-auto">
+      <div className="bg-cream border border-line rounded-t-lg sm:rounded-lg w-full max-w-3xl my-0 sm:my-8 flex flex-col overflow-hidden">
         {/* Header */}
         <div className="bg-ink text-cream p-6 border-b border-ink-2 flex items-start justify-between">
           <div className="space-y-1">
@@ -353,8 +353,8 @@ export const PersonDetailModal: React.FC<PersonDetailModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-xs overflow-y-auto">
-      <div className="bg-cream border border-line rounded-lg w-full max-w-2xl max-h-[90vh]  flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+    <div className="fixed inset-0 z-50 flex items-end sm:items-start justify-center p-0 sm:p-4 bg-slate-950/70 overflow-y-auto">
+      <div className="bg-cream border border-line rounded-t-lg sm:rounded-lg w-full max-w-2xl my-0 sm:my-8 flex flex-col overflow-hidden">
         {/* Header */}
         <div className="bg-ink text-cream p-6 border-b border-ink-2 flex items-start justify-between">
           <div className="flex items-center gap-4">

@@ -21,12 +21,10 @@ export const EventsScreen: React.FC<{
   onOpenPersonDetail: (personId: string) => void;
 }> = ({ onOpenPersonDetail }) => {
   const {
-    currentUser,
-    currentRole,
     can,
     events,
-    registrations,
-    createRegistration,
+    eventAttendees,
+    registerForEvent,
     createEvent,
     formatCurrency,
     addToCart,
@@ -45,11 +43,12 @@ export const EventsScreen: React.FC<{
   const [newDate, setNewDate] = useState('2026-11-20');
   const [newDescription, setNewDescription] = useState('');
 
+  const [notice, setNotice] = useState<string | null>(null);
+
   const canCreateEvents = can('create_events_missions');
 
   const handleRegisterSelf = (evt: EventItem) => {
-    // Check if free or paid
-    if (evt.price_gbp > 0) {
+    if (evt.is_paid && evt.price_gbp > 0) {
       addToCart({
         id: evt.id,
         title: `Delegate Pass: ${evt.title}`,
@@ -57,20 +56,13 @@ export const EventsScreen: React.FC<{
         unit_price_gbp: evt.price_gbp,
         unit_price_inr: evt.price_inr,
         quantity: 1,
+        billing_type: 'One-off',
       });
       setActiveTab('shop');
-    } else {
-      createRegistration({
-        type: 'Event',
-        item_id: evt.id,
-        item_title: evt.title,
-        person_id: 'per_007',
-        person_name: currentUser.full_name,
-        organisation_id: currentUser.organisation_id || 'org_002',
-        organisation_name: 'SteelPeak Ltd',
-      });
-      alert(`Registration submitted for "${evt.title}". Confirmation email dispatched.`);
+      return;
     }
+    const result = registerForEvent(evt.id);
+    setNotice(result.message);
   };
 
   const handleCreateEventSubmit = (e: React.FormEvent) => {
@@ -79,19 +71,23 @@ export const EventsScreen: React.FC<{
 
     createEvent({
       title: newTitle,
-      date_time: `${newDate}T10:00:00Z`,
-      location: newLocation || 'Chamber Headquarters, Leeds',
-      capacity: newCapacity,
-      registered_count: 0,
+      type: 'Roundtable',
+      is_paid: newPriceGbp > 0,
       price_gbp: newPriceGbp,
       price_inr: newPriceInr,
-      description: newDescription || 'Exclusive bilateral roundtable and networking summit.',
+      capacity: newCapacity,
+      start_at: `${newDate}T10:00:00Z`,
+      city: newLocation.split(',')[0]?.trim() || 'Leeds',
+      venue: newLocation || 'Chamber Headquarters, Leeds',
+      approval_required: false,
       status: 'Upcoming',
+      description: newDescription || 'Exclusive bilateral roundtable and networking summit.',
     });
 
     setIsCreateModalOpen(false);
     setNewTitle('');
     setNewLocation('');
+    setNotice(`Published “${newTitle}”.`);
   };
 
   return (
@@ -123,7 +119,14 @@ export const EventsScreen: React.FC<{
         )}
       </div>
 
-      {/* Events Grid */}
+      {notice && (
+        <div className="bg-emerald-50 border border-emerald-200 text-ok rounded-lg px-4 py-3 flex items-center justify-between gap-3 text-sm">
+          <p>{notice}</p>
+          <button type="button" className="font-semibold underline shrink-0" onClick={() => setNotice(null)}>
+            Dismiss
+          </button>
+        </div>
+      )}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         {events.map((evt) => {
           const isSoldOut = evt.registered_count >= evt.capacity;
@@ -152,7 +155,7 @@ export const EventsScreen: React.FC<{
                   <h3 className="text-base font-semibold text-slate-900">{evt.title}</h3>
                   <p className="text-xs text-slate-500 flex items-center gap-1.5 mt-1 font-medium">
                     <Calendar className="w-3.5 h-3.5 text-slate-400" />
-                    {new Date(evt.date_time).toLocaleDateString('en-GB', {
+                    {new Date(evt.start_at).toLocaleDateString('en-GB', {
                       weekday: 'short',
                       year: 'numeric',
                       month: 'short',
@@ -160,7 +163,7 @@ export const EventsScreen: React.FC<{
                     })}
                     <span>·</span>
                     <MapPin className="w-3.5 h-3.5 text-slate-400" />
-                    {evt.location}
+                    {evt.venue || evt.city}
                   </p>
                 </div>
 
@@ -223,8 +226,8 @@ export const EventsScreen: React.FC<{
 
       {/* Guest List Modal */}
       {selectedEventGuests && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-xs">
-          <div className="bg-cream border border-line rounded-lg w-full max-w-lg  p-6 space-y-4 animate-in fade-in zoom-in-95 duration-150">
+        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-950/70">
+          <div className="bg-cream border border-line rounded-t-lg sm:rounded-lg w-full max-w-lg p-5 sm:p-6 space-y-4 modal-sheet">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <div>
                 <h3 className="text-base font-bold text-slate-900">
@@ -241,23 +244,31 @@ export const EventsScreen: React.FC<{
             </div>
 
             <div className="divide-y divide-slate-100 max-h-80 overflow-y-auto">
-              {[
-                { name: 'Aisha Begum', org: 'SteelPeak Ltd', role: 'Managing Director', status: 'Confirmed' },
-                { name: 'James Fletcher', org: 'SteelPeak Ltd', role: 'Head of Supply Chain', status: 'Confirmed' },
-                { name: 'Li Wei Chen', org: 'Orbit Exports', role: 'VP Operations', status: 'Confirmed' },
-                { name: 'Dr. Alistair Finch', org: 'Northern CleanTech Consortium', role: 'CEO', status: 'Confirmed' },
-                { name: 'Meera Rao', org: 'Bharat Forge & Robotics', role: 'Chief Strategy Officer', status: 'Confirmed' },
-              ].map((guest, idx) => (
-                <div key={idx} className="py-2.5 flex items-center justify-between text-xs">
-                  <div>
-                    <p className="font-bold text-slate-900">{guest.name}</p>
-                    <p className="text-[11px] text-slate-500">{guest.role} · {guest.org}</p>
-                  </div>
-                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">
-                    {guest.status}
-                  </span>
-                </div>
-              ))}
+              {eventAttendees.filter((a) => a.event_id === selectedEventGuests.id).length === 0 ? (
+                <p className="py-6 text-xs text-slate-500">No delegates on the list yet. Register to add yourself.</p>
+              ) : (
+                eventAttendees
+                  .filter((a) => a.event_id === selectedEventGuests.id)
+                  .map((guest) => (
+                    <button
+                      key={guest.id}
+                      type="button"
+                      className="py-2.5 w-full flex items-center justify-between text-xs text-left"
+                      onClick={() => {
+                        setSelectedEventGuests(null);
+                        onOpenPersonDetail(guest.person_id);
+                      }}
+                    >
+                      <div>
+                        <p className="font-bold text-slate-900">{guest.person_name}</p>
+                        <p className="text-[11px] text-slate-500">{guest.organisation_name}</p>
+                      </div>
+                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">
+                        {guest.status}
+                      </span>
+                    </button>
+                  ))
+              )}
             </div>
 
             <div className="pt-3 border-t border-slate-100 flex justify-end">
@@ -274,8 +285,8 @@ export const EventsScreen: React.FC<{
 
       {/* Create Event Modal */}
       {isCreateModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-xs">
-          <div className="bg-cream border border-line rounded-lg w-full max-w-lg  p-6 space-y-4 animate-in fade-in zoom-in-95 duration-150">
+        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-950/70">
+          <div className="bg-cream border border-line rounded-t-lg sm:rounded-lg w-full max-w-lg p-5 sm:p-6 space-y-4 modal-sheet">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
                 <Calendar className="w-4 h-4 text-amber-600" />
@@ -302,7 +313,7 @@ export const EventsScreen: React.FC<{
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="font-bold text-slate-700 block mb-1">Date</label>
                   <input
@@ -326,7 +337,7 @@ export const EventsScreen: React.FC<{
                 </div>
               </div>
 
-              <div className="grid grid-cols-3 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
                   <label className="font-bold text-slate-700 block mb-1">Max Capacity</label>
                   <input

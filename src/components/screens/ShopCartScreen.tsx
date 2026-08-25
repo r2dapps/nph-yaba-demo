@@ -37,9 +37,11 @@ export const ShopCartScreen: React.FC = () => {
   const cartTotalInr = cart.reduce((sum, item) => sum + item.unit_price_inr * item.quantity, 0);
 
   const handleCheckout = () => {
+    if (cart.length === 0) return;
     setIsProcessing(true);
     setTimeout(() => {
-      const order = checkout(paymentGateway);
+      const gateway = paymentGateway === 'Bank Transfer' ? 'Manual' : paymentGateway;
+      const order = checkout(gateway);
       setIsProcessing(false);
       if (order) {
         setCheckoutComplete(order.invoice_number);
@@ -73,7 +75,7 @@ export const ShopCartScreen: React.FC = () => {
               currency === 'GBP' ? 'bg-amber-500 text-slate-950 ' : 'text-slate-600 hover:text-slate-900'
             }`}
           >
-            £ GBP (United Kingdom)
+            £ GBP
           </button>
           <button
             onClick={() => setCurrency('INR')}
@@ -81,14 +83,14 @@ export const ShopCartScreen: React.FC = () => {
               currency === 'INR' ? 'bg-amber-500 text-slate-950 ' : 'text-slate-600 hover:text-slate-900'
             }`}
           >
-            ₹ INR (India Corridors)
+            ₹ INR
           </button>
         </div>
       </div>
 
       {/* Checkout Success Alert */}
       {checkoutComplete && (
-        <div className="bg-emerald-50 border-2 border-emerald-500/80 rounded-2xl p-6  flex items-center justify-between gap-4">
+        <div className="bg-emerald-50 border-2 border-emerald-500/80 rounded-2xl p-4 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-full bg-emerald-600 text-white flex items-center justify-center font-semibold">
               ✓
@@ -138,14 +140,14 @@ export const ShopCartScreen: React.FC = () => {
                 <div className="space-y-2">
                   <div className="flex items-start justify-between gap-2">
                     <span className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 text-[10px] font-bold">
-                      {product.category}
+                      {product.type}
                     </span>
                     <span className="text-base font-semibold text-slate-900">
                       {formatCurrency(product.price_gbp, product.price_inr)}
                     </span>
                   </div>
 
-                  <h3 className="font-bold text-slate-900 text-sm">{product.title}</h3>
+                  <h3 className="font-bold text-slate-900 text-sm">{product.name}</h3>
                   <p className="text-xs text-slate-600 leading-relaxed bg-slate-50 p-2.5 rounded-lg border border-slate-100">
                     {product.description}
                   </p>
@@ -155,11 +157,12 @@ export const ShopCartScreen: React.FC = () => {
                   onClick={() =>
                     addToCart({
                       id: product.id,
-                      title: product.title,
-                      type: 'Add-on',
+                      title: product.name,
+                      type: 'Product',
                       unit_price_gbp: product.price_gbp,
                       unit_price_inr: product.price_inr,
                       quantity: 1,
+                      billing_type: product.billing === 'Monthly' || product.billing === 'Annual' ? product.billing : 'One-off',
                     })
                   }
                   className="w-full py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-bold  transition-colors flex items-center justify-center gap-1.5"
@@ -297,7 +300,7 @@ export const ShopCartScreen: React.FC = () => {
 
                 <button
                   onClick={handleCheckout}
-                  disabled={isProcessing}
+                  disabled={isProcessing || cart.length === 0}
                   className="w-full py-3 bg-ink text-cream hover:bg-ink-2 font-semibold rounded-xl text-xs  transition-all flex items-center justify-center gap-1.5"
                 >
                   {isProcessing ? (
@@ -457,8 +460,8 @@ export const OrdersInvoicesScreen: React.FC = () => {
 
       {/* Printable Invoice Modal */}
       {selectedInvoice && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-xs">
-          <div className="bg-cream border border-line rounded-lg w-full max-w-2xl  p-8 space-y-6 animate-in fade-in zoom-in-95 duration-150">
+        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-950/70">
+          <div className="bg-cream border border-line rounded-t-lg sm:rounded-lg w-full max-w-2xl p-5 sm:p-8 space-y-6 modal-sheet">
             <div className="flex items-start justify-between border-b border-slate-200 pb-4">
               <div>
                 <div className="flex items-center gap-2">

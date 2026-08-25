@@ -393,12 +393,13 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   // Cart operations
   const addToCart = (item: CartItem) => {
+    const normalised: CartItem = { billing_type: 'One-off', ...item };
     setCart(prev => {
-      const existing = prev.find(i => i.id === item.id);
+      const existing = prev.find(i => i.id === normalised.id);
       if (existing) {
-        return prev.map(i => (i.id === item.id ? { ...i, quantity: i.quantity + item.quantity } : i));
+        return prev.map(i => (i.id === normalised.id ? { ...i, quantity: i.quantity + normalised.quantity } : i));
       }
-      return [...prev, item];
+      return [...prev, normalised];
     });
   };
 
@@ -416,7 +417,9 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const clearCart = () => setCart([]);
 
-  const checkoutCart = (gateway: 'Stripe' | 'Razorpay' | 'Manual') => {
+  const checkoutCart = (gateway: 'Stripe' | 'Razorpay' | 'Manual' | 'Bank Transfer') => {
+    if (cart.length === 0) return null as unknown as Order;
+    const mapped: 'Stripe' | 'Razorpay' | 'Manual' = gateway === 'Bank Transfer' ? 'Manual' : gateway;
     const totalGbp = cart.reduce((sum, item) => sum + item.unit_price_gbp * item.quantity, 0);
     const totalInr = cart.reduce((sum, item) => sum + item.unit_price_inr * item.quantity, 0);
     const total = currency === 'GBP' ? totalGbp : totalInr;
@@ -437,7 +440,7 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
       currency,
       total,
       status: 'Paid',
-      gateway,
+      gateway: mapped,
       created_at: new Date().toISOString(),
       invoice_number: invoiceNum,
     };

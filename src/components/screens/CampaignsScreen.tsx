@@ -128,20 +128,20 @@ export const AutomationsScreen: React.FC = () => {
         {automations.map((auto) => (
           <div
             key={auto.id}
-            className={`border rounded-2xl p-5  transition-all flex items-start justify-between gap-4 ${
-              auto.is_active ? 'bg-white border-slate-200' : 'bg-slate-50 border-slate-200 opacity-75'
+            className={`border rounded-2xl p-5 transition-all flex flex-col sm:flex-row items-start justify-between gap-4 ${
+              auto.active ? 'bg-white border-slate-200' : 'bg-slate-50 border-slate-200 opacity-75'
             }`}
           >
             <div className="space-y-2 flex-1">
               <div className="flex items-center gap-2">
                 <div
                   className={`p-2 rounded-lg ${
-                    auto.is_active ? 'bg-amber-100 text-amber-900' : 'bg-slate-200 text-slate-500'
+                    auto.active ? 'bg-amber-100 text-amber-900' : 'bg-slate-200 text-slate-500'
                   }`}
                 >
                   <Zap className="w-4 h-4" />
                 </div>
-                <h3 className="font-bold text-slate-900 text-sm">{auto.name}</h3>
+                <h3 className="font-bold text-slate-900 text-sm">{auto.title}</h3>
               </div>
 
               <p className="text-xs text-slate-600 leading-relaxed bg-slate-50 p-2.5 rounded-xl border border-slate-100">
@@ -149,9 +149,9 @@ export const AutomationsScreen: React.FC = () => {
               </p>
 
               <div className="flex items-center gap-2 text-[11px] text-slate-500 font-mono">
-                <span>Trigger: {auto.trigger}</span>
+                <span>Trigger: {auto.trigger_event}</span>
                 <span>·</span>
-                <span>{auto.executions_count} Executions</span>
+                <span>{auto.steps_count} steps</span>
               </div>
             </div>
 
@@ -159,12 +159,12 @@ export const AutomationsScreen: React.FC = () => {
               onClick={() => canEditJourneys && toggleAutomation(auto.id)}
               disabled={!canEditJourneys}
               className={`px-3 py-1.5 rounded-xl text-xs font-extrabold transition-all flex items-center gap-1.5 flex-shrink-0 ${
-                auto.is_active
+                auto.active
                   ? 'bg-emerald-600 text-white hover:bg-emerald-500'
                   : 'bg-slate-200 text-slate-700 hover:bg-slate-300'
               }`}
             >
-              {auto.is_active ? (
+              {auto.active ? (
                 <>
                   <Check className="w-3.5 h-3.5" />
                   Active

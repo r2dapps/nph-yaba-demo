@@ -25,6 +25,7 @@ export const TradeMissionsScreen: React.FC<{
     currentRole,
     can,
     missions,
+    delegates,
     tradeDocuments,
     toggleDocumentStatus,
     createRegistration,
@@ -48,6 +49,7 @@ export const TradeMissionsScreen: React.FC<{
       unit_price_gbp: m.price_gbp,
       unit_price_inr: m.price_inr,
       quantity: 1,
+      billing_type: 'One-off',
     });
     setActiveTab('shop');
   };
@@ -72,7 +74,7 @@ export const TradeMissionsScreen: React.FC<{
       </div>
 
       {/* Mission Selector Tabs */}
-      <div className="flex border-b border-slate-200 space-x-2 overflow-x-auto">
+      <div className="flex border-b border-slate-200 gap-1 overflow-x-auto no-scrollbar">
         {missions.map((m) => (
           <button
             key={m.id}
@@ -245,7 +247,7 @@ export const TradeMissionsScreen: React.FC<{
                 {tradeDocuments.map((doc) => (
                   <div
                     key={doc.id}
-                    className="p-4 flex items-center justify-between gap-4 hover:bg-slate-50 transition-colors text-xs"
+                    className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-slate-50 transition-colors text-xs"
                   >
                     <div className="flex items-center gap-3">
                       <div
@@ -292,26 +294,31 @@ export const TradeMissionsScreen: React.FC<{
           {activeSection === 'delegates' && (
             <div className="bg-cream border border-line rounded-lg p-6  space-y-4">
               <h3 className="font-semibold text-slate-900 text-base">
-                Confirmed Delegation Members ({selectedMission.delegates_count || 14} Executives)
+                Confirmed delegation ({delegates.filter((d) => d.mission_id === selectedMission.id).length})
               </h3>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                {[
-                  { name: 'Aisha Begum', title: 'Managing Director', org: 'SteelPeak Ltd', sector: 'Specialist Alloys' },
-                  { name: 'Li Wei Chen', title: 'VP Trade Strategy', org: 'Orbit Exports', sector: 'Consumer Goods' },
-                  { name: 'Dr. Marcus Vance', title: 'Head of Procurement', org: 'SteelPeak Ltd', sector: 'Metallurgy' },
-                  { name: 'Sunil Mehta', title: 'Director of Operations', org: 'Trans-Oceanic Freight', sector: 'Logistics' },
-                  { name: 'Hannah Scott', title: 'Commercial Delegate', org: 'SteelPeak Ltd', sector: 'Industrial Supply' },
-                ].map((del, idx) => (
-                  <div key={idx} className="p-3.5 rounded-xl border border-slate-200 bg-slate-50 space-y-1 text-xs">
-                    <p className="font-bold text-slate-900">{del.name}</p>
-                    <p className="text-slate-600 font-medium">{del.title}</p>
-                    <p className="text-slate-500 text-[11px]">{del.org} · {del.sector}</p>
-                    <span className="inline-block mt-2 px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold text-[10px]">
-                      Visa Approved
-                    </span>
-                  </div>
-                ))}
+                {delegates.filter((d) => d.mission_id === selectedMission.id).length === 0 ? (
+                  <p className="text-xs text-slate-500">No delegates confirmed yet. Apply to add a seat to the basket.</p>
+                ) : (
+                  delegates
+                    .filter((d) => d.mission_id === selectedMission.id)
+                    .map((del) => (
+                      <button
+                        key={del.id}
+                        type="button"
+                        onClick={() => onOpenPersonDetail(del.person_id)}
+                        className="p-3.5 rounded-xl border border-slate-200 bg-slate-50 space-y-1 text-xs text-left hover:border-ink"
+                      >
+                        <p className="font-bold text-slate-900">{del.person_name}</p>
+                        <p className="text-slate-600 font-medium">{del.organisation_name}</p>
+                        <p className="text-slate-500 text-[11px]">{del.sector}</p>
+                        <span className="inline-block mt-2 px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold text-[10px]">
+                          {del.reg_status}
+                        </span>
+                      </button>
+                    ))
+                )}
               </div>
             </div>
           )}
@@ -322,10 +329,20 @@ export const TradeMissionsScreen: React.FC<{
 };
 
 export const WebinarsScreen: React.FC = () => {
-  const { webinars, createRegistration, formatCurrency } = useData();
+  const { webinars, currentUser, createRegistration } = useData();
+  const [joinedId, setJoinedId] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
 
-  const handleJoinLive = (web: any) => {
-    alert(`Connecting to Chamber Live Studio for "${web.title}"...\n(Zoom / Teams bilateral meeting stream simulator)`);
+  const handleJoinLive = (web: (typeof webinars)[0]) => {
+    createRegistration({
+      type: 'Webinar',
+      related_id: web.id,
+      related_title: web.title,
+      applicant_person_id: currentUser.id,
+      applicant_name: currentUser.full_name,
+    });
+    setJoinedId(web.id);
+    setNotice(`You’re in the room for “${web.title}”. Demo stream — no live video.`);
   };
 
   return (
@@ -347,6 +364,15 @@ export const WebinarsScreen: React.FC = () => {
         </div>
       </div>
 
+      {notice && (
+        <div className="bg-emerald-50 border border-emerald-200 text-ok rounded-lg px-4 py-3 flex items-center justify-between gap-3 text-sm">
+          <p>{notice}</p>
+          <button type="button" className="font-semibold underline shrink-0" onClick={() => setNotice(null)}>
+            Dismiss
+          </button>
+        </div>
+      )}
+
       {/* Webinars Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         {webinars.map((web) => (
@@ -360,20 +386,20 @@ export const WebinarsScreen: React.FC = () => {
                   {web.status} Masterclass
                 </span>
                 <span className="text-xs font-bold text-slate-500">
-                  {web.attendees_count} Registered
+                  {web.registered_count} registered
                 </span>
               </div>
 
               <div>
                 <h3 className="text-base font-semibold text-slate-900">{web.title}</h3>
                 <p className="text-xs text-slate-500 mt-1 font-medium">
-                  {new Date(web.date_time).toLocaleDateString('en-GB', {
+                  {new Date(web.start_at).toLocaleDateString('en-GB', {
                     weekday: 'short',
                     year: 'numeric',
                     month: 'short',
                     day: 'numeric',
                   })}{' '}
-                  at 14:00 GMT (19:30 IST)
+                  · {web.duration_mins} mins
                 </p>
               </div>
 
@@ -381,10 +407,10 @@ export const WebinarsScreen: React.FC = () => {
                 <span className="text-slate-400 font-bold uppercase text-[10px] block">
                   Keynote Speaker & Host
                 </span>
-                <p className="font-bold text-slate-800">{web.speaker}</p>
+                <p className="font-bold text-slate-800">{web.trainer}</p>
               </div>
 
-              <p className="text-xs text-slate-600 leading-relaxed">{web.description}</p>
+              <p className="text-xs text-slate-600 leading-relaxed">{web.status === 'Recorded' ? 'Recording in the member library.' : 'Live masterclass with Q&A.'}</p>
             </div>
 
             <div className="pt-3 border-t border-slate-100 flex items-center justify-between">
@@ -396,7 +422,7 @@ export const WebinarsScreen: React.FC = () => {
                 onClick={() => handleJoinLive(web)}
                 className="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition-colors"
               >
-                Join Live Stream
+                {joinedId === web.id ? 'Joined (demo)' : web.status === 'Recorded' ? 'Watch recording' : 'Join session'}
               </button>
             </div>
           </div>

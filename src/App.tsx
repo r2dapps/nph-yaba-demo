@@ -142,7 +142,7 @@ const AppContent: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-paper text-ink flex flex-col">
+    <div className="h-full max-h-full bg-paper text-ink flex flex-col overflow-hidden">
       <a href="#main" className="skip-link">
         Skip to content
       </a>
@@ -152,9 +152,11 @@ const AppContent: React.FC = () => {
         onOpenCart={() => setActiveTab('shop')}
         onOpenLoginModal={() => setIsLoginModalOpen(true)}
         onOpenMenu={() => setMenuOpen(true)}
+        onOpenOrgDetail={(id) => setSelectedOrgId(id)}
+        onOpenPersonDetail={(id) => setSelectedPersonId(id)}
       />
 
-      <div className="flex-1 flex max-w-[1400px] w-full mx-auto relative">
+      <div className="flex-1 flex min-h-0 w-full max-w-[1400px] mx-auto relative overflow-hidden">
         {menuOpen && (
           <button
             type="button"
@@ -164,21 +166,23 @@ const AppContent: React.FC = () => {
           />
         )}
         <div
-          className={`fixed lg:static inset-y-0 left-0 z-50 lg:z-0 transform transition-transform lg:transform-none ${
+          className={`fixed lg:static inset-y-0 left-0 z-50 lg:z-0 h-full transform transition-transform lg:transform-none ${
             menuOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
           }`}
         >
-          <div className="h-[calc(100vh-6.5rem)] lg:h-auto lg:min-h-[calc(100vh-6.5rem)]">
+          <div className="h-full">
             <Sidebar
               onOpenSheetViewer={() => setIsSheetViewerOpen(true)}
               onNavigate={() => setMenuOpen(false)}
               collapsed={menuOpen ? false : navCollapsed}
               onToggleCollapse={toggleNavCollapsed}
+              onCloseMobile={() => setMenuOpen(false)}
+              mobileOpen={menuOpen}
             />
           </div>
         </div>
 
-        <main id="main" className="flex-1 p-4 sm:p-6 lg:p-8 min-w-0 overflow-y-auto max-h-[calc(100vh-6.5rem)]">
+        <main id="main" className="flex-1 min-w-0 min-h-0 overflow-y-auto overflow-x-hidden p-4 sm:p-6 lg:p-8">
           {renderActiveScreen()}
         </main>
       </div>

@@ -21,13 +21,22 @@ html {
   font-size: 16px;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
+  height: 100%;
+  overflow: hidden;
 }
 
 body {
   margin: 0;
+  height: 100%;
+  overflow: hidden;
   font-family: var(--font-sans);
   background: var(--color-paper);
   color: var(--color-ink);
+}
+
+#root {
+  height: 100%;
+  overflow: hidden;
 }
 
 h1,
@@ -85,5 +94,20 @@ main tbody tr:hover td {
 
 .table-scroll {
   overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  max-width: 100%;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.modal-sheet {
+  max-height: min(92dvh, 920px);
+  overflow-y: auto;
   -webkit-overflow-scrolling: touch;
 }

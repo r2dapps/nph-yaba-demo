@@ -341,7 +341,7 @@ export interface CartItem {
   unit_price_gbp: number;
   unit_price_inr: number;
   quantity: number;
-  billing_type: 'One-off' | 'Monthly' | 'Annual';
+    billing_type?: 'One-off' | 'Monthly' | 'Annual';
   meta?: Record<string, any>;
 }
 

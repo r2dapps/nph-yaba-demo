@@ -103,7 +103,7 @@ export const ReferralsCommissionScreen: React.FC<{
       </div>
 
       {/* Kanban Board */}
-      <div className="grid grid-cols-1 md:grid-cols-5 gap-4 overflow-x-auto pb-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
         {STAGES.map((stage) => {
           const stageDeals = referrals.filter((r) => r.stage === stage);
           const stageTotal = stageDeals.reduce((sum, r) => sum + r.value_gbp, 0);
