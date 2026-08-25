@@ -1,7 +1,6 @@
 import React from 'react';
 import { useData } from '../../context/DataContext';
 import { Plane, Send } from 'lucide-react';
-import { isStaffRole } from '../../types';
 import { Btn, PageHeader, Panel, StatusPill } from '../ui';
 
 export const DashboardScreen: React.FC<{
@@ -19,12 +18,13 @@ export const DashboardScreen: React.FC<{
     missions,
     tasks,
     referrals,
+    campaigns,
     auditLogs,
     formatCurrency,
     completeTask,
   } = useData();
 
-  const isStaff = isStaffRole(currentRole);
+  const isStaff = can('all_staff_dashboards');
   const userOrg = organisations.find((o) => o.id === currentUser.organisation_id);
   const userMembership = memberships.find((m) => m.organisation_id === currentUser.organisation_id);
   const activeMembers = organisations.filter((o) => o.status === 'Active').length;
@@ -33,19 +33,83 @@ export const DashboardScreen: React.FC<{
   const totalCommissionGbp = referrals.reduce((sum, r) => sum + r.commission_amount, 0);
   const upcomingEventsCount = events.filter((e) => e.status === 'Upcoming').length;
   const openTasks = tasks.filter((t) => t.status === 'Pending');
-  const breachedTasks = openTasks.filter((t) => t.breached);
+  const myTasks =
+    currentRole === 'Super Admin'
+      ? openTasks
+      : openTasks.filter((t) => t.assignee_role === currentRole);
+  const breachedTasks = myTasks.filter((t) => t.breached);
   const firstName = currentUser.full_name.split(' ')[0];
+  const areaCopy = can('security_users_roles')
+    ? 'Full chamber operations. Sample figures for this demonstration.'
+    : can('approve_suspend_members')
+      ? 'Membership approvals, CRM and introductions for your queue.'
+      : can('campaigns_email')
+        ? 'Campaigns, newsletter credits and member communications.'
+        : can('create_events_missions')
+          ? 'Events, webinars, missions and registration approvals.'
+          : can('refunds_invoices')
+            ? 'Invoices, refunds and referral commission.'
+            : isStaff
+              ? 'Read-only view of chamber activity. Actions are hidden.'
+              : 'Your organisation membership, seats, missions and introductions.';
+
+  const staffCards = [
+    can('organisations_crm') || can('people_crm')
+      ? {
+          label: 'Active organisations',
+          value: String(activeMembers),
+          hint: `${graceMembers} in grace · ${organisations.length} on file`,
+          go: can('organisations_crm') ? 'organisations' : 'members',
+        }
+      : null,
+    can('view_refunds_invoices') || can('refunds_invoices')
+      ? {
+          label: 'Membership revenue (demo)',
+          value: formatCurrency(36800, 3864000),
+          hint: 'Next renewals 30 September',
+          go: 'orders',
+        }
+      : null,
+    can('view_refunds_invoices') || can('refunds_invoices')
+      ? {
+          label: 'Referral pipeline',
+          value: formatCurrency(totalReferralGbp),
+          hint: `Commission ${formatCurrency(totalCommissionGbp)}`,
+          go: 'referrals',
+        }
+      : null,
+    can('create_events_missions') || can('register_events')
+      ? {
+          label: 'Upcoming events',
+          value: String(upcomingEventsCount),
+          hint: `${missions.filter((m) => m.status === 'Open').length} missions open`,
+          go: 'events',
+        }
+      : null,
+    can('view_campaigns_email') || can('campaigns_email')
+      ? {
+          label: 'Campaigns',
+          value: String(campaigns.length),
+          hint: 'Journeys and broadcasts in your area',
+          go: 'campaigns',
+        }
+      : null,
+    can('view_sla_workflow')
+      ? {
+          label: 'Open tasks',
+          value: String(myTasks.length),
+          hint: `${breachedTasks.length} past SLA`,
+          go: 'workflow',
+        }
+      : null,
+  ].filter(Boolean) as { label: string; value: string; hint: string; go: string }[];
 
   return (
     <div className="space-y-8">
       <PageHeader
         kicker={userOrg?.name || 'NPH / YABA'}
         title={`Welcome, ${firstName}`}
-        description={
-          isStaff
-            ? 'Membership, missions and introductions across the UK–India corridor. Sample figures for this demonstration.'
-            : 'Your organisation membership, seats, missions and introductions.'
-        }
+        description={areaCopy}
         actions={
           isStaff ? (
             <>
@@ -54,7 +118,7 @@ export const DashboardScreen: React.FC<{
                   Review applications
                 </Btn>
               )}
-              <Btn onClick={() => setActiveTab('reports')}>Reports</Btn>
+              {can('reports_export') && <Btn onClick={() => setActiveTab('reports')}>Reports</Btn>}
             </>
           ) : (
             <>
@@ -71,7 +135,7 @@ export const DashboardScreen: React.FC<{
         }
       />
 
-      {isStaff && breachedTasks.length > 0 && (
+      {isStaff && can('view_sla_workflow') && breachedTasks.length > 0 && (
         <div className="border border-rose-200 bg-rose-50 text-alert rounded-lg px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <p className="text-sm">
             <strong>{breachedTasks.length} task{breachedTasks.length === 1 ? '' : 's'}</strong> past SLA.{' '}
@@ -85,32 +149,7 @@ export const DashboardScreen: React.FC<{
 
       {isStaff ? (
         <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-          {[
-            {
-              label: 'Active organisations',
-              value: String(activeMembers),
-              hint: `${graceMembers} in grace · ${organisations.length} on file`,
-              go: 'members',
-            },
-            {
-              label: 'Membership revenue (demo)',
-              value: formatCurrency(36800, 3864000),
-              hint: 'Next renewals 30 September',
-              go: 'orders',
-            },
-            {
-              label: 'Referral pipeline',
-              value: formatCurrency(totalReferralGbp),
-              hint: `Commission ${formatCurrency(totalCommissionGbp)}`,
-              go: 'referrals',
-            },
-            {
-              label: 'Upcoming events',
-              value: String(upcomingEventsCount),
-              hint: `${missions.filter((m) => m.status === 'Open').length} missions open`,
-              go: 'events',
-            },
-          ].map((s) => (
+          {staffCards.map((s) => (
             <button
               key={s.label}
               type="button"
@@ -156,17 +195,17 @@ export const DashboardScreen: React.FC<{
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div className="lg:col-span-2 space-y-6">
-          {isStaff && (
+          {isStaff && can('view_sla_workflow') && (
             <Panel
               title="Tasks"
               action={
                 <button type="button" className="text-sm font-semibold underline" onClick={() => setActiveTab('workflow')}>
-                  All ({openTasks.length})
+                  All ({myTasks.length})
                 </button>
               }
             >
               <ul className="divide-y divide-line">
-                {openTasks.slice(0, 4).map((task) => (
+                {myTasks.slice(0, 4).map((task) => (
                   <li key={task.id} className="px-5 py-3.5 flex items-center justify-between gap-3">
                     <div className="min-w-0">
                       <div className="flex items-center gap-2 flex-wrap">
@@ -179,7 +218,11 @@ export const DashboardScreen: React.FC<{
                         {task.assignee_role} · due {new Date(task.due_at).toLocaleDateString('en-GB')}
                       </p>
                     </div>
-                    <Btn onClick={() => completeTask(task.id)}>Done</Btn>
+                    {can('sla_workflow_queue') ? (
+                      <Btn onClick={() => completeTask(task.id)}>Done</Btn>
+                    ) : (
+                      <span className="text-xs text-muted">View only</span>
+                    )}
                   </li>
                 ))}
               </ul>
@@ -247,7 +290,7 @@ export const DashboardScreen: React.FC<{
             </div>
           </Panel>
 
-          {isStaff && (
+          {can('security_users_roles') && (
             <Panel
               title="Activity"
               action={

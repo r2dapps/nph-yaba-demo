@@ -13,7 +13,7 @@ export interface User {
   id: string;
   email: string;
   full_name: string;
-  role: UserRole;
+  role: string;
   organisation_id: string;
   status: 'Active' | 'Invited' | 'Suspended';
   mfa_enabled: boolean;
@@ -348,17 +348,24 @@ export interface CartItem {
 export type BaseCapability =
   | 'all_staff_dashboards'
   | 'approve_suspend_members'
+  | 'people_crm'
+  | 'view_plans_pricing'
   | 'edit_plans_pricing'
   | 'organisations_crm'
   | 'create_events_missions'
   | 'register_events'
   | 'approve_introductions'
+  | 'view_campaigns_email'
   | 'campaigns_email'
+  | 'view_refunds_invoices'
   | 'refunds_invoices'
+  | 'view_sla_workflow'
   | 'sla_workflow_queue'
   | 'reports_export'
   | 'security_users_roles'
-  | 'staff_only_notes';
+  | 'manage_org_seats'
+  | 'staff_only_notes'
+  | 'data_import';
 
 export type Capability =
   | BaseCapability
@@ -366,166 +373,161 @@ export type Capability =
   | 'manage_billing_refunds'
   | 'approve_intros_blogs';
 
+export interface CustomRole {
+  id: string;
+  name: string;
+  description: string;
+  capabilities: Record<BaseCapability, boolean>;
+}
+
+export const EMPTY_CAPABILITIES: Record<BaseCapability, boolean> = {
+  all_staff_dashboards: false,
+  approve_suspend_members: false,
+  people_crm: false,
+  view_plans_pricing: false,
+  edit_plans_pricing: false,
+  organisations_crm: false,
+  create_events_missions: false,
+  register_events: false,
+  approve_introductions: false,
+  view_campaigns_email: false,
+  campaigns_email: false,
+  view_refunds_invoices: false,
+  refunds_invoices: false,
+  view_sla_workflow: false,
+  sla_workflow_queue: false,
+  reports_export: false,
+  security_users_roles: false,
+  manage_org_seats: false,
+  staff_only_notes: false,
+  data_import: false,
+};
+
+const caps = (partial: Partial<Record<BaseCapability, boolean>>): Record<BaseCapability, boolean> => ({
+  ...EMPTY_CAPABILITIES,
+  ...partial,
+});
+
 export const ROLE_CAPABILITIES: Record<UserRole, Record<BaseCapability, boolean>> = {
-  'Super Admin': {
+  'Super Admin': caps({
     all_staff_dashboards: true,
     approve_suspend_members: true,
+    people_crm: true,
+    view_plans_pricing: true,
     edit_plans_pricing: true,
     organisations_crm: true,
     create_events_missions: true,
     register_events: true,
     approve_introductions: true,
+    view_campaigns_email: true,
     campaigns_email: true,
+    view_refunds_invoices: true,
     refunds_invoices: true,
+    view_sla_workflow: true,
     sla_workflow_queue: true,
     reports_export: true,
     security_users_roles: true,
+    manage_org_seats: true,
     staff_only_notes: true,
-  },
-  'Membership Manager': {
+    data_import: true,
+  }),
+  'Membership Manager': caps({
     all_staff_dashboards: true,
     approve_suspend_members: true,
+    people_crm: true,
+    view_plans_pricing: true,
     edit_plans_pricing: true,
     organisations_crm: true,
-    create_events_missions: false,
     register_events: true,
     approve_introductions: true,
-    campaigns_email: false,
-    refunds_invoices: false,
+    view_sla_workflow: true,
     sla_workflow_queue: true,
     reports_export: true,
-    security_users_roles: false,
     staff_only_notes: true,
-  },
-  'Marketing Manager': {
+    data_import: true,
+  }),
+  'Marketing Manager': caps({
     all_staff_dashboards: true,
-    approve_suspend_members: false,
-    edit_plans_pricing: false,
-    organisations_crm: true, // View
-    create_events_missions: false,
+    organisations_crm: true,
     register_events: true,
-    approve_introductions: false,
+    view_campaigns_email: true,
     campaigns_email: true,
-    refunds_invoices: false,
+    view_sla_workflow: true,
     sla_workflow_queue: true,
     reports_export: true,
-    security_users_roles: false,
     staff_only_notes: true,
-  },
-  'Events Manager': {
+  }),
+  'Events Manager': caps({
     all_staff_dashboards: true,
-    approve_suspend_members: false,
-    edit_plans_pricing: false,
-    organisations_crm: true, // View
+    organisations_crm: true,
     create_events_missions: true,
     register_events: true,
-    approve_introductions: false,
-    campaigns_email: false,
-    refunds_invoices: false,
+    view_sla_workflow: true,
     sla_workflow_queue: true,
     reports_export: true,
-    security_users_roles: false,
     staff_only_notes: true,
-  },
-  'Finance': {
+  }),
+  'Finance': caps({
     all_staff_dashboards: true,
-    approve_suspend_members: false,
-    edit_plans_pricing: true, // View
-    organisations_crm: true, // View
-    create_events_missions: false,
+    view_plans_pricing: true,
+    organisations_crm: true,
     register_events: true,
-    approve_introductions: false,
-    campaigns_email: false,
+    view_refunds_invoices: true,
     refunds_invoices: true,
+    view_sla_workflow: true,
     sla_workflow_queue: true,
     reports_export: true,
-    security_users_roles: false,
     staff_only_notes: true,
-  },
-  'Read-only': {
+    data_import: true,
+  }),
+  'Read-only': caps({
     all_staff_dashboards: true,
-    approve_suspend_members: false,
-    edit_plans_pricing: false,
-    organisations_crm: true, // View
-    create_events_missions: false,
-    register_events: false,
-    approve_introductions: false,
-    campaigns_email: false,
-    refunds_invoices: false,
-    sla_workflow_queue: true,
+    people_crm: true,
+    view_plans_pricing: true,
+    organisations_crm: true,
+    view_campaigns_email: true,
+    view_refunds_invoices: true,
+    view_sla_workflow: true,
     reports_export: true,
-    security_users_roles: false,
     staff_only_notes: true,
-  },
-  'Company Admin': {
-    all_staff_dashboards: false,
-    approve_suspend_members: false,
-    edit_plans_pricing: false,
-    organisations_crm: false, // Own company only
-    create_events_missions: false,
-    register_events: true, // Own org
-    approve_introductions: false, // Request only
-    campaigns_email: false,
-    refunds_invoices: false, // Own invoices only
-    sla_workflow_queue: false,
-    reports_export: false,
-    security_users_roles: false, // Own staff seats only
-    staff_only_notes: false, // FORBIDDEN
-  },
-  'Member': {
-    all_staff_dashboards: false,
-    approve_suspend_members: false,
-    edit_plans_pricing: false,
-    organisations_crm: false, // Own profile
-    create_events_missions: false,
+  }),
+  'Company Admin': caps({
     register_events: true,
-    approve_introductions: false, // Request only
-    campaigns_email: false,
-    refunds_invoices: false, // Own invoices
-    sla_workflow_queue: false,
-    reports_export: false,
-    security_users_roles: false,
-    staff_only_notes: false, // FORBIDDEN
-  },
-  'Member / Delegate': {
-    all_staff_dashboards: false,
-    approve_suspend_members: false,
-    edit_plans_pricing: false,
-    organisations_crm: false,
-    create_events_missions: false,
+    manage_org_seats: true,
+  }),
+  Member: caps({
     register_events: true,
-    approve_introductions: false,
-    campaigns_email: false,
-    refunds_invoices: false,
-    sla_workflow_queue: false,
-    reports_export: false,
-    security_users_roles: false,
-    staff_only_notes: false,
-  },
+  }),
+  'Member / Delegate': caps({
+    register_events: true,
+  }),
 };
 
-export const hasPermission = (role: UserRole, capability: Capability): boolean => {
+export const resolveCapabilities = (
+  role: string,
+  customRoles: CustomRole[] = []
+): Record<BaseCapability, boolean> | undefined => {
+  if (role in ROLE_CAPABILITIES) return ROLE_CAPABILITIES[role as UserRole];
+  return customRoles.find((r) => r.name === role)?.capabilities;
+};
+
+export const hasPermission = (role: string, capability: Capability, customRoles: CustomRole[] = []): boolean => {
+  const resolved = resolveCapabilities(role, customRoles);
+  if (!resolved) return false;
   if (capability === 'approve_registrations') {
-    return ROLE_CAPABILITIES[role]?.approve_suspend_members ?? false;
+    return resolved.approve_suspend_members || resolved.create_events_missions;
   }
   if (capability === 'manage_billing_refunds') {
-    return ROLE_CAPABILITIES[role]?.refunds_invoices ?? false;
+    return resolved.refunds_invoices;
   }
   if (capability === 'approve_intros_blogs') {
-    return (ROLE_CAPABILITIES[role]?.approve_introductions || isStaffRole(role)) && role !== 'Read-only';
+    return resolved.approve_introductions;
   }
-  return ROLE_CAPABILITIES[role]?.[capability] ?? false;
+  return resolved[capability as BaseCapability] ?? false;
 };
 
-export const isStaffRole = (role: UserRole): boolean => {
-  return [
-    'Super Admin',
-    'Membership Manager',
-    'Marketing Manager',
-    'Events Manager',
-    'Finance',
-    'Read-only',
-  ].includes(role);
+export const isStaffRole = (role: string, customRoles: CustomRole[] = []): boolean => {
+  return hasPermission(role, 'all_staff_dashboards', customRoles);
 };
 
 export interface TradeDocument {

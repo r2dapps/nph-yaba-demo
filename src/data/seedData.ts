@@ -24,6 +24,8 @@ import {
   WorkflowTask,
   AuditLogItem,
   TradeDocument,
+  CustomRole,
+  ROLE_CAPABILITIES,
 } from '../types';
 
 export const SEED_USERS: User[] = [
@@ -125,6 +127,15 @@ export const SEED_USERS: User[] = [
     mfa_enabled: false,
     last_login: '2026-08-25T00:15:00Z',
     avatar_url: 'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=150&auto=format&fit=crop&q=80',
+  },
+];
+
+export const SEED_CUSTOM_ROLES: CustomRole[] = [
+  {
+    id: 'role_trade_officer',
+    name: 'Trade Officer',
+    description: 'Events and missions without membership approvals, finance or campaign send.',
+    capabilities: { ...ROLE_CAPABILITIES['Events Manager'] },
   },
 ];
 

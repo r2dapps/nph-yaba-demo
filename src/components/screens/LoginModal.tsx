@@ -1,7 +1,8 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useData } from '../../context/DataContext';
 import { X } from 'lucide-react';
 import { UserRole } from '../../types';
+import { MfaChallenge } from './MfaChallenge';
 
 interface LoginModalProps {
   isOpen: boolean;
@@ -21,8 +22,28 @@ const PERSONAS: { email: string; name: string; role: UserRole; org: string }[] =
 ];
 
 export const LoginModal: React.FC<LoginModalProps> = ({ isOpen, onClose }) => {
-  const { currentUser, setCurrentUserByEmail, setActiveTab } = useData();
+  const { currentUser, setCurrentUserByEmail, setActiveTab, users } = useData();
+  const [pendingEmail, setPendingEmail] = useState<string | null>(null);
+
   if (!isOpen) return null;
+
+  const finish = (email: string) => {
+    setCurrentUserByEmail(email);
+    setActiveTab('dashboard');
+    setPendingEmail(null);
+    onClose();
+  };
+
+  const pick = (email: string) => {
+    const user = users.find((u) => u.email === email);
+    if (user?.mfa_enabled) {
+      setPendingEmail(email);
+      return;
+    }
+    finish(email);
+  };
+
+  const pending = PERSONAS.find((p) => p.email === pendingEmail);
 
   return (
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-ink/50">
@@ -30,33 +51,48 @@ export const LoginModal: React.FC<LoginModalProps> = ({ isOpen, onClose }) => {
         <div className="px-5 py-4 border-b border-line flex items-center justify-between">
           <div>
             <h2 className="font-display text-lg font-semibold">Switch persona</h2>
-            <p className="text-xs text-muted mt-0.5">Menus and permissions update immediately.</p>
+            <p className="text-xs text-muted mt-0.5">Menus and permissions update immediately. MFA applies where the flag is on.</p>
           </div>
-          <button type="button" onClick={onClose} className="p-2 rounded-md hover:bg-paper" aria-label="Close">
+          <button
+            type="button"
+            onClick={() => {
+              setPendingEmail(null);
+              onClose();
+            }}
+            className="p-2 rounded-md hover:bg-paper"
+            aria-label="Close"
+          >
             <X className="w-5 h-5" />
           </button>
         </div>
         <div className="overflow-y-auto p-2">
-          {PERSONAS.map((p) => {
-            const selected = currentUser.email === p.email;
-            return (
-              <button
-                key={p.email}
-                type="button"
-                onClick={() => {
-                  setCurrentUserByEmail(p.email);
-                  setActiveTab('dashboard');
-                  onClose();
-                }}
-                className={`w-full text-left px-4 py-3 rounded-md ${selected ? 'bg-ink text-cream' : 'hover:bg-paper'}`}
-              >
-                <span className="block text-sm font-semibold">{p.name}</span>
-                <span className={`block text-xs ${selected ? 'text-[#c5cdd6]' : 'text-muted'}`}>
-                  {p.role} · {p.org}
-                </span>
-              </button>
-            );
-          })}
+          {pending ? (
+            <div className="p-3">
+              <MfaChallenge
+                userName={pending.name}
+                onVerified={() => finish(pending.email)}
+                onCancel={() => setPendingEmail(null)}
+              />
+            </div>
+          ) : (
+            PERSONAS.map((p) => {
+              const selected = currentUser.email === p.email;
+              return (
+                <button
+                  key={p.email}
+                  type="button"
+                  onClick={() => pick(p.email)}
+                  className={`w-full text-left px-4 py-3 rounded-md ${selected ? 'bg-ink text-cream' : 'hover:bg-paper'}`}
+                >
+                  <span className="block text-sm font-semibold">{p.name}</span>
+                  <span className={`block text-xs ${selected ? 'text-[#c5cdd6]' : 'text-muted'}`}>
+                    {p.role} · {p.org}
+                    {users.find((u) => u.email === p.email)?.mfa_enabled ? ' · MFA' : ''}
+                  </span>
+                </button>
+              );
+            })
+          )}
         </div>
       </div>
     </div>

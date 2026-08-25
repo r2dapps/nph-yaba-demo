@@ -319,14 +319,16 @@ export const ShopCartScreen: React.FC = () => {
 };
 
 export const OrdersInvoicesScreen: React.FC = () => {
-  const { currentRole, can, orders, markOrderComplimentary, refundOrder, formatCurrency, exportSheetCSV } = useData();
+  const { currentUser, can, orders, markOrderComplimentary, refundOrder, formatCurrency, exportSheetCSV } = useData();
 
   const [selectedInvoice, setSelectedInvoice] = useState<any | null>(null);
   const [statusFilter, setStatusFilter] = useState('ALL');
 
   const canManageBilling = can('manage_billing_refunds');
+  const seeAllInvoices = can('view_refunds_invoices') || can('refunds_invoices');
 
   const filteredOrders = orders.filter((o) => {
+    if (!seeAllInvoices && o.organisation_id !== currentUser.organisation_id) return false;
     if (statusFilter !== 'ALL' && o.status !== statusFilter) return false;
     return true;
   });

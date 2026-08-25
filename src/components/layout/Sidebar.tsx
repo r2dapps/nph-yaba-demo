@@ -27,14 +27,12 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
 } from 'lucide-react';
-import { UserRole } from '../../types';
 
 interface NavItem {
   id: string;
   label: string;
   icon: React.ElementType;
   badge?: string | number;
-  rolesAllowed?: UserRole[];
   category: string;
 }
 
@@ -44,7 +42,7 @@ export const Sidebar: React.FC<{
   collapsed: boolean;
   onToggleCollapse: () => void;
 }> = ({ onOpenSheetViewer, onNavigate, collapsed, onToggleCollapse }) => {
-  const { currentRole, activeTab, setActiveTab, tasks, registrations, introductions, blogs, cart } = useData();
+  const { canOpenTab, activeTab, setActiveTab, tasks, registrations, introductions, blogs, cart } = useData();
 
   const pendingSlaCount = tasks.filter((t) => t.status === 'Pending' && t.breached).length;
   const pendingRegsCount = registrations.filter((r) => r.status === 'Submitted').length;
@@ -63,14 +61,12 @@ export const Sidebar: React.FC<{
       label: 'Members',
       icon: Users,
       category: 'Membership',
-      rolesAllowed: ['Super Admin', 'Membership Manager', 'Read-only'],
     },
     {
       id: 'organisations',
       label: 'Organisations',
       icon: Building2,
       category: 'Membership',
-      rolesAllowed: ['Super Admin', 'Membership Manager', 'Marketing Manager', 'Events Manager', 'Finance', 'Read-only'],
     },
     { id: 'directory', label: 'Directory', icon: BookOpen, category: 'Membership' },
     {
@@ -78,14 +74,12 @@ export const Sidebar: React.FC<{
       label: 'My organisation',
       icon: Briefcase,
       category: 'Membership',
-      rolesAllowed: ['Company Admin', 'Member', 'Member / Delegate'],
     },
     {
       id: 'plans',
       label: 'Plans & fees',
       icon: Tags,
       category: 'Membership',
-      rolesAllowed: ['Super Admin', 'Membership Manager', 'Finance', 'Read-only'],
     },
     {
       id: 'registrations',
@@ -93,7 +87,6 @@ export const Sidebar: React.FC<{
       icon: FileCheck2,
       badge: pendingRegsCount > 0 ? pendingRegsCount : undefined,
       category: 'Membership',
-      rolesAllowed: ['Super Admin', 'Membership Manager', 'Events Manager'],
     },
     { id: 'events', label: 'Events', icon: Calendar, category: 'Trade' },
     { id: 'missions', label: 'Trade missions', icon: Plane, category: 'Trade' },
@@ -104,14 +97,12 @@ export const Sidebar: React.FC<{
       label: 'Orders',
       icon: Receipt,
       category: 'Finance',
-      rolesAllowed: ['Super Admin', 'Finance', 'Read-only', 'Company Admin', 'Member', 'Member / Delegate'],
     },
     {
       id: 'referrals',
       label: 'Referrals',
       icon: TrendingUp,
       category: 'Finance',
-      rolesAllowed: ['Super Admin', 'Finance', 'Read-only'],
     },
     {
       id: 'introductions',
@@ -132,21 +123,18 @@ export const Sidebar: React.FC<{
       label: 'Newsletter credits',
       icon: Mail,
       category: 'Network',
-      rolesAllowed: ['Super Admin', 'Marketing Manager', 'Read-only', 'Company Admin'],
     },
     {
       id: 'campaigns',
       label: 'Campaigns',
       icon: Send,
       category: 'Network',
-      rolesAllowed: ['Super Admin', 'Marketing Manager', 'Read-only'],
     },
     {
       id: 'automations',
       label: 'Journeys',
       icon: Zap,
       category: 'Network',
-      rolesAllowed: ['Super Admin', 'Marketing Manager'],
     },
     {
       id: 'workflow',
@@ -154,32 +142,28 @@ export const Sidebar: React.FC<{
       icon: Clock,
       badge: pendingSlaCount > 0 ? pendingSlaCount : undefined,
       category: 'Operations',
-      rolesAllowed: ['Super Admin', 'Membership Manager', 'Marketing Manager', 'Events Manager', 'Finance', 'Read-only'],
     },
     {
       id: 'reports',
       label: 'Reports',
       icon: BarChart3,
       category: 'Operations',
-      rolesAllowed: ['Super Admin', 'Membership Manager', 'Marketing Manager', 'Events Manager', 'Finance', 'Read-only'],
     },
     {
       id: 'security',
       label: 'Security',
       icon: ShieldCheck,
       category: 'Operations',
-      rolesAllowed: ['Super Admin'],
     },
     {
       id: 'migration',
       label: 'Data import',
       icon: UploadCloud,
       category: 'Operations',
-      rolesAllowed: ['Super Admin', 'Membership Manager', 'Finance'],
     },
   ];
 
-  const visibleItems = NAV_ITEMS.filter((item) => !item.rolesAllowed || item.rolesAllowed.includes(currentRole));
+  const visibleItems = NAV_ITEMS.filter((item) => canOpenTab(item.id));
   const categories = Array.from(new Set(visibleItems.map((item) => item.category)));
 
   return (

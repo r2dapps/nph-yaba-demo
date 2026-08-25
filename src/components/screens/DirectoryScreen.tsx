@@ -13,13 +13,12 @@ import {
   CheckCircle2,
   Plus,
 } from 'lucide-react';
-import { isStaffRole } from '../../types';
 
 export const DirectoryScreen: React.FC<{
   onOpenOrgDetail: (orgId: string) => void;
   onOpenPersonDetail: (personId: string) => void;
 }> = ({ onOpenOrgDetail, onOpenPersonDetail }) => {
-  const { currentRole, organisations, people, setActiveTab, createIntroduction } = useData();
+  const { organisations, people, setActiveTab, createIntroduction, can } = useData();
 
   const [search, setSearch] = useState('');
   const [sectorFilter, setSectorFilter] = useState('ALL');
@@ -27,7 +26,7 @@ export const DirectoryScreen: React.FC<{
   const [introModalOrg, setIntroModalOrg] = useState<string | null>(null);
   const [introMessage, setIntroMessage] = useState('');
 
-  const isStaff = isStaffRole(currentRole);
+  const isStaff = can('all_staff_dashboards');
 
   const sectors = Array.from(new Set(organisations.map((o) => o.sector)));
 
@@ -273,7 +272,7 @@ export const MyCompanyScreen: React.FC<{
 }> = ({ onOpenPersonDetail }) => {
   const {
     currentUser,
-    currentRole,
+    can,
     organisations,
     people,
     memberships,
@@ -371,13 +370,15 @@ export const MyCompanyScreen: React.FC<{
             </p>
           </div>
 
-          <button
-            onClick={() => setIsInviteModalOpen(true)}
-            className="px-3.5 py-2 bg-ink text-cream hover:bg-ink-2 rounded-xl text-xs font-bold  transition-colors flex items-center gap-1.5"
-          >
-            <Plus className="w-4 h-4" />
-            Assign New Seat
-          </button>
+          {can('manage_org_seats') && (
+            <button
+              onClick={() => setIsInviteModalOpen(true)}
+              className="px-3.5 py-2 bg-ink text-cream hover:bg-ink-2 rounded-xl text-xs font-bold  transition-colors flex items-center gap-1.5"
+            >
+              <Plus className="w-4 h-4" />
+              Assign New Seat
+            </button>
+          )}
         </div>
 
         <div className="overflow-x-auto">
@@ -434,7 +435,7 @@ export const MyCompanyScreen: React.FC<{
                       >
                         Profile
                       </button>
-                      {currentRole === 'Company Admin' && person.email !== currentUser.email && (
+                      {can('manage_org_seats') && person.email !== currentUser.email && (
                         <button
                           onClick={() => {
                             if (window.confirm(`Remove seat for ${person.first_name} ${person.last_name}?`)) {

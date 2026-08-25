@@ -1,6 +1,7 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useData } from '../../context/DataContext';
 import { UserRole } from '../../types';
+import { MfaChallenge } from './MfaChallenge';
 
 const PERSONAS: {
   email: string;
@@ -85,13 +86,39 @@ const PERSONAS: {
 ];
 
 export const LoginScreen: React.FC<{ onEnter: () => void }> = ({ onEnter }) => {
-  const { setCurrentUserByEmail, setActiveTab } = useData();
+  const { setCurrentUserByEmail, setActiveTab, users } = useData();
+  const [pendingEmail, setPendingEmail] = useState<string | null>(null);
 
-  const enter = (email: string) => {
+  const finish = (email: string) => {
     setCurrentUserByEmail(email);
     setActiveTab('dashboard');
     onEnter();
   };
+
+  const enter = (email: string) => {
+    const user = users.find((u) => u.email === email);
+    if (user?.mfa_enabled) {
+      setPendingEmail(email);
+      return;
+    }
+    finish(email);
+  };
+
+  const pending = PERSONAS.find((p) => p.email === pendingEmail);
+
+  if (pending) {
+    return (
+      <div className="min-h-screen bg-paper flex items-center justify-center p-6">
+        <div className="w-full max-w-md">
+          <MfaChallenge
+            userName={pending.name}
+            onVerified={() => finish(pending.email)}
+            onCancel={() => setPendingEmail(null)}
+          />
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-paper lg:grid lg:grid-cols-12">
@@ -105,7 +132,7 @@ export const LoginScreen: React.FC<{ onEnter: () => void }> = ({ onEnter }) => {
             Membership, trade missions and introductions for Northern businesses and Indian partners.
           </p>
           <ul className="mt-10 space-y-3 text-sm text-[#c5cdd6]">
-            <li className="border-l border-brass pl-4">Nine roles, with staff notes hidden from members</li>
+            <li className="border-l border-brass pl-4">Nine built-in roles, custom roles, and staff notes hidden from members</li>
             <li className="border-l border-brass pl-4">Sterling and rupee pricing on one checkout</li>
             <li className="border-l border-brass pl-4">Sample data only — payments are not live</li>
           </ul>

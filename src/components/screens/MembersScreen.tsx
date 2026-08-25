@@ -61,15 +61,15 @@ export const MembersScreen: React.FC<{
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2">
-            <h1 className="text-xl sm:text-2xl font-semibold text-slate-900 tracking-tight">
-              Members CRM & Organisations
+            <h1 className="font-display text-2xl font-semibold text-ink tracking-tight">
+              Organisations
             </h1>
             <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-slate-100 text-slate-700">
               {filteredOrgs.length} Records
             </span>
           </div>
           <p className="text-xs text-slate-500 mt-0.5">
-            Bilateral corporate members, premier partners, and chamber affiliations.
+            Companies, membership tier and payment status. Open a row for locations and staff notes.
           </p>
         </div>
 

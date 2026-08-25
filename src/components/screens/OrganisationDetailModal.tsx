@@ -17,7 +17,7 @@ import {
   Plus,
   AlertTriangle,
 } from 'lucide-react';
-import { Organisation, isStaffRole } from '../../types';
+import { Organisation } from '../../types';
 
 interface OrganisationDetailModalProps {
   orgId: string | null;

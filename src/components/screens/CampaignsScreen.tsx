@@ -16,7 +16,8 @@ import {
 import { EmailCampaign, AutomationJourney, WorkflowTask } from '../../types';
 
 export const CampaignsScreen: React.FC = () => {
-  const { campaigns, sendTestCampaign } = useData();
+  const { campaigns, sendTestCampaign, can } = useData();
+  const canSend = can('campaigns_email');
 
   const [testEmail, setTestEmail] = useState('marketing@nph-demo.org');
 
@@ -80,6 +81,7 @@ export const CampaignsScreen: React.FC = () => {
             </div>
 
             <div className="pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
+              {canSend ? (
               <button
                 onClick={() => sendTestCampaign(camp.id, testEmail)}
                 className="px-3.5 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-bold transition-colors flex items-center gap-1.5"
@@ -87,6 +89,9 @@ export const CampaignsScreen: React.FC = () => {
                 <Send className="w-3.5 h-3.5" />
                 Dispatch Test Send
               </button>
+              ) : (
+                <span className="text-xs text-muted">View only — sending is for Marketing.</span>
+              )}
             </div>
           </div>
         ))}
@@ -96,7 +101,8 @@ export const CampaignsScreen: React.FC = () => {
 };
 
 export const AutomationsScreen: React.FC = () => {
-  const { automations, toggleAutomation } = useData();
+  const { automations, toggleAutomation, can } = useData();
+  const canEditJourneys = can('campaigns_email');
 
   return (
     <div className="space-y-6">
@@ -150,7 +156,8 @@ export const AutomationsScreen: React.FC = () => {
             </div>
 
             <button
-              onClick={() => toggleAutomation(auto.id)}
+              onClick={() => canEditJourneys && toggleAutomation(auto.id)}
+              disabled={!canEditJourneys}
               className={`px-3 py-1.5 rounded-xl text-xs font-extrabold transition-all flex items-center gap-1.5 flex-shrink-0 ${
                 auto.is_active
                   ? 'bg-emerald-600 text-white hover:bg-emerald-500'
@@ -177,7 +184,8 @@ export const AutomationsScreen: React.FC = () => {
 };
 
 export const WorkflowSlaScreen: React.FC = () => {
-  const { tasks, completeTask, formatCurrency } = useData();
+  const { tasks, completeTask, formatCurrency, can } = useData();
+  const canComplete = can('sla_workflow_queue');
 
   const [statusFilter, setStatusFilter] = useState('ALL');
 
@@ -285,12 +293,16 @@ export const WorkflowSlaScreen: React.FC = () => {
 
                   <td className="px-4 py-3.5 text-right">
                     {task.status === 'Pending' ? (
+                      canComplete ? (
                       <button
                         onClick={() => completeTask(task.id)}
                         className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg font-bold text-xs  transition-colors"
                       >
                         Mark Complete
                       </button>
+                      ) : (
+                        <span className="text-slate-400 font-medium">View only</span>
+                      )
                     ) : (
                       <span className="text-slate-400 font-medium">Resolved</span>
                     )}

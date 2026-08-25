@@ -7,6 +7,7 @@ import { LoginScreen } from './components/screens/LoginScreen';
 
 import { DashboardScreen } from './components/screens/DashboardScreen';
 import { MembersScreen } from './components/screens/MembersScreen';
+import { PeopleScreen } from './components/screens/PeopleScreen';
 import { PlansPricingScreen } from './components/screens/PlansPricingScreen';
 import { DirectoryScreen, MyCompanyScreen } from './components/screens/DirectoryScreen';
 import { RegistrationsQueueScreen } from './components/screens/RegistrationsQueueScreen';
@@ -24,7 +25,7 @@ import { LoginModal } from './components/screens/LoginModal';
 const SESSION_KEY = 'nph-demo-in-v2';
 
 const AppContent: React.FC = () => {
-  const { activeTab, setActiveTab } = useData();
+  const { activeTab, setActiveTab, canOpenTab, currentRole } = useData();
   const [entered, setEntered] = useState(() => sessionStorage.getItem(SESSION_KEY) === '1');
   const [menuOpen, setMenuOpen] = useState(false);
   const [navCollapsed, setNavCollapsed] = useState(() => localStorage.getItem('nph-nav-collapsed') === '1');
@@ -40,6 +41,10 @@ const AppContent: React.FC = () => {
   useEffect(() => {
     setMenuOpen(false);
   }, [activeTab]);
+
+  useEffect(() => {
+    if (!canOpenTab(activeTab)) setActiveTab('dashboard');
+  }, [activeTab, currentRole, canOpenTab, setActiveTab]);
 
   const toggleNavCollapsed = () => {
     setNavCollapsed((prev) => {
@@ -70,6 +75,12 @@ const AppContent: React.FC = () => {
           />
         );
       case 'members':
+        return (
+          <PeopleScreen
+            onOpenPersonDetail={(id) => setSelectedPersonId(id)}
+            onOpenOrgDetail={(id) => setSelectedOrgId(id)}
+          />
+        );
       case 'organisations':
         return <MembersScreen onOpenOrgDetail={(id) => setSelectedOrgId(id)} />;
       case 'directory':

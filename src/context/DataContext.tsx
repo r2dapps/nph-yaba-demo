@@ -2,6 +2,7 @@ import React, { createContext, useContext, useState, useEffect } from 'react';
 import {
   User,
   UserRole,
+  CustomRole,
   Organisation,
   Person,
   LocationItem,
@@ -28,6 +29,7 @@ import {
   CartItem,
   hasPermission,
   Capability,
+  ROLE_CAPABILITIES,
   TradeDocument,
   NewsletterCreditItem,
   BlogStatus,
@@ -58,14 +60,21 @@ import {
   SEED_TASKS,
   SEED_AUDIT_LOGS,
   SEED_TRADE_DOCUMENTS,
+  SEED_CUSTOM_ROLES,
 } from '../data/seedData';
+import { canOpenTab, MEMBER_PORTAL_ROLES } from '../rbac';
 
 interface DataContextType {
   // Current user & authentication simulation
   currentUser: User;
-  currentRole: UserRole;
+  currentRole: string;
   setCurrentUserByEmail: (email: string) => void;
   can: (capability: Capability) => boolean;
+  canOpenTab: (tab: string) => boolean;
+  customRoles: CustomRole[];
+  createCustomRole: (role: Omit<CustomRole, 'id'>) => CustomRole | null;
+  updateCustomRole: (role: CustomRole) => void;
+  deleteCustomRole: (roleId: string) => void;
 
   // Active view & navigation
   activeTab: string;
@@ -152,7 +161,7 @@ interface DataContextType {
   removeTeamMember: (personId: string) => void;
   registerMissionDelegate: (missionId: string, personId: string, orgId: string, notes: string) => void;
   toggleUserMfa: (userId: string) => void;
-  updateUserRole: (userId: string, newRole: UserRole) => void;
+  updateUserRole: (userId: string, newRole: string) => void;
   resetAllData: () => void;
   exportSheetCSV: (sheetName: string) => void;
 }
@@ -167,7 +176,14 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return saved ? JSON.parse(saved) : SEED_USERS;
   });
 
-  const [currentUserId, setCurrentUserId] = useState<string>('usr_001'); // Nina Admin default
+  const [currentUserId, setCurrentUserId] = useState<string>(() => {
+    return localStorage.getItem(`${STORAGE_KEY}_currentUserId`) || 'usr_001';
+  });
+
+  const [customRoles, setCustomRoles] = useState<CustomRole[]>(() => {
+    const saved = localStorage.getItem(`${STORAGE_KEY}_customRoles`);
+    return saved ? JSON.parse(saved) : SEED_CUSTOM_ROLES;
+  });
 
   const [organisations, setOrganisations] = useState<Organisation[]>(() => {
     const saved = localStorage.getItem(`${STORAGE_KEY}_organisations`);
@@ -321,12 +337,14 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
     localStorage.setItem(`${STORAGE_KEY}_automations`, JSON.stringify(automations));
     localStorage.setItem(`${STORAGE_KEY}_tasks`, JSON.stringify(tasks));
     localStorage.setItem(`${STORAGE_KEY}_auditLogs`, JSON.stringify(auditLogs));
+    localStorage.setItem(`${STORAGE_KEY}_customRoles`, JSON.stringify(customRoles));
+    localStorage.setItem(`${STORAGE_KEY}_currentUserId`, currentUserId);
   }, [
     users, organisations, people, locations, memberships, plans,
     registrations, events, eventAttendees, missions, delegates,
     webinars, webinarAttendees, products, orders, orderLines,
     blogs, newsletterFeatures, tradeDocuments, introductions, referrals, campaigns,
-    automations, tasks, auditLogs
+    automations, tasks, auditLogs, customRoles, currentUserId
   ]);
 
   const currentUser = users.find(u => u.id === currentUserId) || users[0];
@@ -341,8 +359,10 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const can = (capability: Capability) => {
-    return hasPermission(currentRole, capability);
+    return hasPermission(currentRole, capability, customRoles);
   };
+
+  const canOpen = (tab: string) => canOpenTab(tab, can, can('all_staff_dashboards'));
 
   const formatCurrency = (amountGbp: number, amountInr?: number) => {
     if (currency === 'INR') {
@@ -363,6 +383,12 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
       details,
     };
     setAuditLogs(prev => [newLog, ...prev]);
+  };
+
+  const denyIfMissing = (capability: Capability, action: string) => {
+    if (can(capability)) return false;
+    addAuditLog('PERMISSION_DENIED', 'Security', currentUser.id, `Blocked ${action}`);
+    return true;
   };
 
   // Cart operations
@@ -435,6 +461,7 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   // Membership & Org actions
   const updateMembershipStatus = (orgId: string, status: 'Active' | 'Grace' | 'Suspended' | 'Expired') => {
+    if (denyIfMissing('approve_suspend_members', 'update membership status')) return;
     setMemberships(prev =>
       prev.map(m => (m.organisation_id === orgId ? { ...m, status } : m))
     );
@@ -515,6 +542,10 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const updateRegistrationStatus = (id: string, status: 'Approved' | 'Waitlist' | 'Rejected' | 'Submitted') => {
+    if (!can('approve_suspend_members') && !can('create_events_missions')) {
+      addAuditLog('PERMISSION_DENIED', 'Security', currentUser.id, 'Blocked registration decision');
+      return;
+    }
     if (status === 'Approved') {
       approveRegistration(id);
     } else if (status === 'Rejected') {
@@ -556,6 +587,7 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const createEvent = (eventData: Omit<EventItem, 'id' | 'registered_count' | 'waitlist_count'>) => {
+    if (denyIfMissing('create_events_missions', 'create event')) return;
     const newId = `evt_${Date.now().toString().slice(-4)}`;
     const newEvent: EventItem = {
       ...eventData,
@@ -624,11 +656,13 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const updatePlan = (plan: MembershipPlan) => {
+    if (denyIfMissing('edit_plans_pricing', 'edit membership plan')) return;
     setPlans(prev => prev.map(p => (p.id === plan.id ? plan : p)));
     addAuditLog('UPDATE_MEMBERSHIP_PLAN', 'MembershipPlans', plan.id, `Updated plan ${plan.name} (£${plan.price_gbp} / ₹${plan.price_inr})`);
   };
 
   const updateIntroductionStatus = (id: string, status: 'Requested' | 'Approved' | 'Declined' | 'Completed' | 'Made') => {
+    if (status !== 'Requested' && denyIfMissing('approve_introductions', 'update introduction')) return;
     setIntroductions(prev =>
       prev.map(i =>
         i.id === id
@@ -644,6 +678,7 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const approveIntroduction = (id: string) => {
+    if (denyIfMissing('approve_introductions', 'approve introduction')) return;
     setIntroductions(prev =>
       prev.map(i =>
         i.id === id ? { ...i, status: 'Approved', staff_owner: currentUser.email } : i
@@ -653,6 +688,7 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const declineIntroduction = (id: string) => {
+    if (denyIfMissing('approve_introductions', 'decline introduction')) return;
     setIntroductions(prev =>
       prev.map(i =>
         i.id === id ? { ...i, status: 'Declined', staff_owner: currentUser.email } : i
@@ -747,6 +783,7 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const approveBlog = (id: string) => {
+    if (denyIfMissing('approve_introductions', 'approve article')) return;
     setBlogs(prev =>
       prev.map(b => (b.id === id ? { ...b, status: 'Published' } : b))
     );
@@ -761,6 +798,7 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const updateBlogStatus = (id: string, status: BlogStatus) => {
+    if (status !== 'Submitted' && status !== 'Draft' && denyIfMissing('approve_introductions', 'change article status')) return;
     if (status === 'Approved' || status === 'Published') {
       approveBlog(id);
     } else if (status === 'Rejected') {
@@ -807,6 +845,7 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const sendCampaign = (id: string) => {
+    if (denyIfMissing('campaigns_email', 'send campaign')) return;
     setCampaigns(prev =>
       prev.map(c =>
         c.id === id
@@ -828,6 +867,7 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const createCampaign = (campData: Omit<Campaign, 'id' | 'sent' | 'opens' | 'clicks' | 'status'>) => {
+    if (denyIfMissing('campaigns_email', 'create campaign')) return;
     const newId = `cmp_${Date.now()}`;
     const newCamp: Campaign = {
       ...campData,
@@ -842,6 +882,7 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const toggleAutomation = (id: string) => {
+    if (denyIfMissing('campaigns_email', 'toggle journey')) return;
     setAutomations(prev =>
       prev.map(a => (a.id === id ? { ...a, active: !a.active } : a))
     );
@@ -849,6 +890,7 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const completeTask = (id: string) => {
+    if (denyIfMissing('sla_workflow_queue', 'complete task')) return;
     setTasks(prev =>
       prev.map(t => (t.id === id ? { ...t, status: 'Completed' } : t))
     );
@@ -866,6 +908,7 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const markOrderComplimentary = (id: string) => {
+    if (denyIfMissing('refunds_invoices', 'mark complimentary')) return;
     setOrders(prev =>
       prev.map(o => (o.id === id ? { ...o, status: 'Complimentary' } : o))
     );
@@ -873,6 +916,7 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const refundOrder = (id: string) => {
+    if (denyIfMissing('refunds_invoices', 'refund order')) return;
     setOrders(prev =>
       prev.map(o => (o.id === id ? { ...o, status: 'Refunded' } : o))
     );
@@ -880,6 +924,12 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const inviteTeamMember = (orgId: string, personData: Omit<Person, 'id' | 'organisation_id' | 'consent_date'>) => {
+    if (!can('manage_org_seats') && !can('security_users_roles')) {
+      addAuditLog('PERMISSION_DENIED', 'Security', currentUser.id, 'Blocked seat invite');
+      return;
+    }
+    if (!can('security_users_roles') && orgId !== currentUser.organisation_id) return;
+
     const newId = `per_${Date.now()}`;
     const newPerson: Person = {
       ...personData,
@@ -889,7 +939,18 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
     };
     setPeople(prev => [...prev, newPerson]);
 
-    // Update seat used count in membership
+    const newUser: User = {
+      id: `usr_${Date.now()}`,
+      email: personData.email,
+      full_name: `${personData.first_name} ${personData.last_name}`.trim(),
+      role: 'Member',
+      organisation_id: orgId,
+      status: 'Invited',
+      mfa_enabled: false,
+      last_login: new Date().toISOString(),
+    };
+    setUsers(prev => [...prev, newUser]);
+
     setMemberships(prev =>
       prev.map(m => (m.organisation_id === orgId ? { ...m, seats_used: (m.seats_used || 0) + 1 } : m))
     );
@@ -898,9 +959,15 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const removeTeamMember = (personId: string) => {
+    if (!can('manage_org_seats') && !can('security_users_roles')) {
+      addAuditLog('PERMISSION_DENIED', 'Security', currentUser.id, 'Blocked seat revoke');
+      return;
+    }
     const p = people.find(person => person.id === personId);
     if (!p) return;
+    if (!can('security_users_roles') && p.organisation_id !== currentUser.organisation_id) return;
     setPeople(prev => prev.filter(person => person.id !== personId));
+    setUsers(prev => prev.filter(u => u.email !== p.email));
     setMemberships(prev =>
       prev.map(m =>
         m.organisation_id === p.organisation_id
@@ -942,17 +1009,66 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const toggleUserMfa = (userId: string) => {
+    const target = users.find(u => u.id === userId);
+    if (!target) return;
+    const platform = can('security_users_roles');
+    const orgAdmin = can('manage_org_seats') && target.organisation_id === currentUser.organisation_id;
+    if (!platform && !orgAdmin) {
+      addAuditLog('PERMISSION_DENIED', 'Security', currentUser.id, 'Blocked MFA change');
+      return;
+    }
     setUsers(prev =>
       prev.map(u => (u.id === userId ? { ...u, mfa_enabled: !u.mfa_enabled } : u))
     );
     addAuditLog('TOGGLE_MFA', 'Users', userId, 'Toggled user MFA security status.');
   };
 
-  const updateUserRole = (userId: string, newRole: UserRole) => {
+  const updateUserRole = (userId: string, newRole: string) => {
+    const target = users.find(u => u.id === userId);
+    if (!target) return;
+    const platform = can('security_users_roles');
+    const allowedMemberRoles = [...MEMBER_PORTAL_ROLES];
+    const orgAdmin =
+      can('manage_org_seats') &&
+      target.organisation_id === currentUser.organisation_id &&
+      allowedMemberRoles.includes(newRole as UserRole);
+    if (!platform && !orgAdmin) {
+      addAuditLog('PERMISSION_DENIED', 'Security', currentUser.id, 'Blocked role change');
+      return;
+    }
     setUsers(prev =>
       prev.map(u => (u.id === userId ? { ...u, role: newRole } : u))
     );
     addAuditLog('UPDATE_USER_ROLE', 'Users', userId, `Updated role to ${newRole}`);
+  };
+
+  const createCustomRole = (role: Omit<CustomRole, 'id'>): CustomRole | null => {
+    if (denyIfMissing('security_users_roles', 'create custom role')) return null;
+    const name = role.name.trim();
+    if (!name) return null;
+    const exists =
+      Object.prototype.hasOwnProperty.call(ROLE_CAPABILITIES, name) ||
+      customRoles.some(r => r.name.toLowerCase() === name.toLowerCase());
+    if (exists) return null;
+    const created: CustomRole = { ...role, name, id: `role_${Date.now()}` };
+    setCustomRoles(prev => [...prev, created]);
+    addAuditLog('CREATE_CUSTOM_ROLE', 'Roles', created.id, `Created role ${created.name}`);
+    return created;
+  };
+
+  const updateCustomRole = (role: CustomRole) => {
+    if (denyIfMissing('security_users_roles', 'update custom role')) return;
+    setCustomRoles(prev => prev.map(r => (r.id === role.id ? role : r)));
+    addAuditLog('UPDATE_CUSTOM_ROLE', 'Roles', role.id, `Updated role ${role.name}`);
+  };
+
+  const deleteCustomRole = (roleId: string) => {
+    if (denyIfMissing('security_users_roles', 'delete custom role')) return;
+    const doomed = customRoles.find(r => r.id === roleId);
+    if (!doomed) return;
+    setUsers(prev => prev.map(u => (u.role === doomed.name ? { ...u, role: 'Read-only' } : u)));
+    setCustomRoles(prev => prev.filter(r => r.id !== roleId));
+    addAuditLog('DELETE_CUSTOM_ROLE', 'Roles', roleId, `Deleted role ${doomed.name}`);
   };
 
   const newsletterCredits: NewsletterCreditItem[] = newsletterFeatures.map(f => ({
@@ -987,6 +1103,8 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setAutomations(SEED_AUTOMATIONS);
     setTasks(SEED_TASKS);
     setAuditLogs(SEED_AUDIT_LOGS);
+    setCustomRoles(SEED_CUSTOM_ROLES);
+    setCurrentUserId('usr_001');
     setCart([]);
     addAuditLog('DATABASE_RESET', 'System', 'ALL', 'Reset all 24 sheets to fresh seed state.');
   };
@@ -1053,6 +1171,11 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
         currentRole,
         setCurrentUserByEmail,
         can,
+        canOpenTab: canOpen,
+        customRoles,
+        createCustomRole,
+        updateCustomRole,
+        deleteCustomRole,
         activeTab,
         setActiveTab,
         searchQuery,
